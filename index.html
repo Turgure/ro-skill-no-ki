@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101c22">
+  <meta name="description" content="すきるの樹は、日本版ラグナロクオンラインのスキル構成を試せるサイトです。職業別のスキルツリーで習得条件を確認し、作成した構成を保存・共有できます。">
+  <link rel="icon" href="./images/site/favicon.ico?v=skill-nodes" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="./images/site/planner-icon.png?v=skill-nodes">
+  <title>すきるの樹｜RO</title>
+  <script src="./js/theme.js?view=toolbar"></script>
+  <link rel="stylesheet" href="./css/styles.css?view=site-footer">
+  <script src="./js/entry.js?view=tree-brand" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame headline">
+      <div class="title-row">
+        <div class="family-menu">
+          <button type="button" class="menu-toggle" id="family-toggle" aria-label="メニュー" title="メニュー" aria-controls="family-nav" aria-expanded="false">
+            <span class="menu-icon" aria-hidden="true"></span>
+          </button>
+          <nav class="families" id="family-nav" aria-label="サイトメニュー" hidden>
+            <a class="menu-db-link" id="menu-skill-db" href="?page=skills">スキルDB</a>
+            <section class="menu-section" aria-labelledby="menu-trees">
+              <h2 id="menu-trees">職業別スキルツリー</h2>
+              <div class="family-links" id="family-links"></div>
+            </section>
+            <a class="menu-db-link official-menu-link" id="official-tree" href="https://rotool.gungho.jp/character_skill_tree/" target="_blank" rel="noopener noreferrer">公式スキルツリー<svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L10 14M10 6H4v14h14v-6"/></svg></a>
+          </nav>
+        </div>
+        <h1><a href="./" title="職業選択へ戻る"><img class="brand-icon" src="./images/site/planner-icon.png?v=skill-nodes" width="32" height="32" alt="">すきるの樹</a><span id="family-title"></span></h1>
+      </div>
+      <div class="planner-controls">
+        <div class="actions" hidden role="group" aria-label="スキル構成の編集">
+          <button type="button" id="undo" disabled aria-label="元に戻す" title="元に戻す"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M5 10h9a6 6 0 0 1 0 10"/></svg></button>
+          <button type="button" id="reset" disabled aria-label="スキル構成をリセット" title="スキル構成をリセット"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 7 7-9 9H7l-5-5 11-11ZM6 11l7 7m-2 2h10"/></svg></button>
+        </div>
+        <button type="button" id="open-saves" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h6a2 2 0 0 1 2 2v1M3 18l2.4-7a1.5 1.5 0 0 1 1.4-1h13.7a1 1 0 0 1 .95 1.3l-2.2 6.4a2 2 0 0 1-1.9 1.3H5a2 2 0 0 1-2-1"/></svg><span>セーブ・ロード</span></button>
+        <button type="button" id="open-code" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/></svg><span>スキル構成を読み込む</span></button>
+      </div>
+      <button type="button" id="theme-toggle" title="ライトに切り替える" aria-label="ライトに切り替える"><svg class="tool-icon sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="tool-icon moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A8.8 8.8 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></svg></button>
+    </div>
+  </header>
+
+  <main class="frame chooser" id="chooser">
+    <section class="home-start" aria-labelledby="home-start-title">
+      <h2 id="home-start-title">職業別のスキル構成を試す</h2>
+      <div class="start-actions" id="start-actions">
+        <a href="#job-selection"><img src="./images/site/planner-icon.png?v=skill-nodes" width="26" height="26" alt="">職業を選んで始める</a>
+      </div>
+    </section>
+    <h2 id="job-selection" tabindex="-1">職業選択</h2>
+    <div class="career-groups">
+      <section><h3>ソードマン系</h3><div class="career-list">
+          <a class="career" href="?job=knight">
+            <img src="./images/jobs/dragon-knight.png" alt="" width="100" height="100">
+            <span><strong>ドラゴンナイト</strong><small>ソードマン › ナイト › ロードナイト › ルーンナイト</small></span>
+          </a>
+          <a class="career" href="?job=crusader">
+            <img src="./images/jobs/imperial-guard.png" alt="" width="100" height="100">
+            <span><strong>インペリアルガード</strong><small>ソードマン › クルセイダー › パラディン › ロイヤルガード</small></span>
+          </a>
+      </div></section>
+      <section><h3>マジシャン系</h3><div class="career-list">
+          <a class="career" href="?job=wizard">
+            <img src="./images/jobs/arch-mage.png" alt="" width="100" height="100">
+            <span><strong>アークメイジ</strong><small>マジシャン › ウィザード › ハイウィザード › ウォーロック</small></span>
+          </a>
+          <a class="career" href="?job=sage">
+            <img src="./images/jobs/elemental-master.png" alt="" width="100" height="100">
+            <span><strong>エレメンタルマスター</strong><small>マジシャン › セージ › プロフェッサー › ソーサラー</small></span>
+          </a>
+      </div></section>
+      <section><h3>アーチャー系</h3><div class="career-list">
+          <a class="career" href="?job=hunter">
+            <img src="./images/jobs/windhawk.png" alt="" width="100" height="100">
+            <span><strong>ウィンドホーク</strong><small>アーチャー › ハンター › スナイパー › レンジャー</small></span>
+          </a>
+          <div class="career-pair">
+            <a class="career" href="?job=bard">
+              <img src="./images/jobs/troubadour.png" alt="" width="100" height="100">
+              <span><strong>トルバドゥール</strong><small>アーチャー › バード › クラウン › ミンストレル</small></span>
+            </a>
+            <a class="career" href="?job=dancer">
+              <img src="./images/jobs/trouvere.png" alt="" width="100" height="100">
+              <span><strong>トルヴェール</strong><small>アーチャー › ダンサー › ジプシー › ワンダラー</small></span>
+            </a>
+          </div>
+      </div></section>
+      <section><h3>マーチャント系</h3><div class="career-list">
+          <a class="career" href="?job=blacksmith">
+            <img src="./images/jobs/meister.png" alt="" width="100" height="100">
+            <span><strong>マイスター</strong><small>マーチャント › ブラックスミス › ホワイトスミス › メカニック</small></span>
+          </a>
+          <a class="career" href="?job=alchemist">
+            <img src="./images/jobs/biolo.png" alt="" width="100" height="100">
+            <span><strong>バイオロ</strong><small>マーチャント › アルケミスト › クリエイター › ジェネティック</small></span>
+          </a>
+      </div></section>
+      <section><h3>シーフ系</h3><div class="career-list">
+          <a class="career" href="?job=assassin">
+            <img src="./images/jobs/shadow-cross.png" alt="" width="100" height="100">
+            <span><strong>シャドウクロス</strong><small>シーフ › アサシン › アサシンクロス › ギロチンクロス</small></span>
+          </a>
+          <a class="career" href="?job=rogue">
+            <img src="./images/jobs/abyss-chaser.png" alt="" width="100" height="100">
+            <span><strong>アビスチェイサー</strong><small>シーフ › ローグ › チェイサー › シャドウチェイサー</small></span>
+          </a>
+      </div></section>
+      <section><h3>アコライト系</h3><div class="career-list">
+          <a class="career" href="?job=priest">
+            <img src="./images/jobs/cardinal.png" alt="" width="100" height="100">
+            <span><strong>カーディナル</strong><small>アコライト › プリースト › ハイプリースト › アークビショップ</small></span>
+          </a>
+          <a class="career" href="?job=monk">
+            <img src="./images/jobs/inquisitor.png" alt="" width="100" height="100">
+            <span><strong>インクイジター</strong><small>アコライト › モンク › チャンピオン › 修羅</small></span>
+          </a>
+      </div></section>
+      <section><h3>テコンキッド系</h3><div class="career-list">
+          <a class="career" href="?job=star">
+            <img src="./images/jobs/sky-emperor.png" alt="" width="100" height="100">
+            <span><strong>天帝</strong><small>テコンキッド › 拳聖 › 星帝</small></span>
+          </a>
+          <a class="career" href="?job=linker">
+            <img src="./images/jobs/soul-ascetic.png" alt="" width="100" height="100">
+            <span><strong>ソウルアセティック</strong><small>テコンキッド › ソウルリンカー › ソウルリーパー</small></span>
+          </a>
+      </div></section>
+      <section><h3>忍者系</h3><div class="career-list"><div class="career-pair">
+          <a class="career" href="?job=kagerou">
+            <img src="./images/jobs/shinkiro.png" alt="" width="100" height="100">
+            <span><strong>蜃気楼</strong><small>忍者 › 影狼</small></span>
+          </a>
+          <a class="career" href="?job=oboro">
+            <img src="./images/jobs/shiranui.png" alt="" width="100" height="100">
+            <span><strong>不知火</strong><small>忍者 › 朧</small></span>
+          </a>
+      </div></div></section>
+      <section><h3>ガンスリンガー系</h3><div class="career-list">
+          <a class="career" href="?job=gunslinger">
+            <img src="./images/jobs/night-watch.png" alt="" width="100" height="100">
+            <span><strong>ナイトウォッチ</strong><small>ガンスリンガー › リベリオン</small></span>
+          </a>
+      </div></section>
+      <section><h3>ドルイド系</h3><div class="career-list">
+          <a class="career" href="?job=druid">
+            <img src="./images/jobs/druid.png" alt="" width="100" height="100">
+            <span><strong>アリテア</strong><small>ドルイド › カルノス</small></span>
+          </a>
+      </div></section>
+      <section><h3>スーパーノービス系</h3><div class="career-list">
+          <a class="career" href="?job=supernovice">
+            <img src="./images/jobs/hyper-novice.png" alt="" width="100" height="100">
+            <span><strong>ハイパーノービス</strong><small>スーパーノービス › スーパーノービス（限界突破）</small></span>
+          </a>
+      </div></section>
+      <section><h3>サモナー系</h3><div class="career-list">
+          <a class="career" href="?job=do_summoner">
+            <img src="./images/jobs/spirit-handler.png" alt="" width="100" height="100">
+            <span><strong>スピリットハンドラー</strong><small>サモナー</small></span>
+          </a>
+      </div></section>
+    </div>
+    <section class="home-saves" aria-labelledby="saved-title">
+      <h2 id="saved-title">保存したスキル構成 <small id="saved-count"></small></h2>
+      <p id="saved-note"></p>
+      <ul id="saved-list"></ul>
+      <details id="saved-archive" hidden><summary>以前の職業別セーブ（保存枠に収まらなかった分）</summary><ul></ul></details>
+    </section>
+    <div class="home-history">
+      <a href="?page=history">更新履歴</a>
+    </div>
+  </main>
+  <main class="frame release-history" id="history" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">更新履歴</h2>
+      <details open>
+        <summary><strong>v1.2｜サイトリニューアル</strong> <time datetime="2026-12-06">2026年12月6日</time></summary>
+        <ul>
+          <li><strong>サイト名とアイコン</strong>　サイト名を「すきるの樹」に変更し、ヘッダーとブラウザのタブに、スキルの分岐と若葉を描いたアイコンを表示します。</li>
+          <li><strong>トップページ</strong>　「職業を選んで始める」「保存したスキル構成を開く」「URL・コードから読み込む」の3つの操作をまとめました。過去の更新履歴はページ下部から開けます。</li>
+          <li><strong>スキルを57件追加</strong>　結婚・ギルド・装備スキルなどを追加し、収録数が1,361件から1,418件になりました。各スキルから公式の詳細ページを開けます。</li>
+          <li><strong>保存枠を100件に拡張</strong>　全職業で共通の保存枠を20件から100件に増やしました。これまでの1～20番のデータも同じ番号で読み込めます。</li>
+          <li><strong>スキル構成の共有・読み込み</strong>　共有用のURLと復元用のコードを選んでコピーできます。読み込み欄にはどちらも貼り付けられます。項目名は「共有用URL」「復元用コード」に簡略化し、項目名を押したときに入力欄へ移動する動作を削除しました。</li>
+          <li><strong>スキルツリーの操作</strong>　元に戻す・リセット・テーマ切り替えはアイコンで操作できます。保存枠はフォルダーのボタンから、職業別の公式スキルツリーは左上のメニューから開けます。</li>
+          <li><strong>画面の表記</strong>　職業ごとの習得条件を示す図は「スキルツリー」、保存・共有する組み合わせは「スキル構成」、使ったポイント数は「使用ポイント」に統一しました。横スクロールの案内文も削除しました。</li>
+          <li><strong>派生スキルをまとめて表示</strong>　エレメンタルマスター・カルノス・アリテアの8件を「派生スキル」で絞り込めます。「職業・使用者名」で職業ごとの表示もできます。</li>
+          <li><strong>一覧と検索候補の並び順</strong>　職業名は系統と転職段階の順に、装備・結婚・ギルドのスキルは分類ごとに公式スキルID順に並べました。「その他」は一覧と分類メニューの最後に表示します。</li>
+        </ul>
+      </details>
+      <details>
+        <summary><strong>v1.1　スキル調整</strong> <time datetime="2026-12-01">2026年12月1日</time></summary>
+        <ul>
+          <li><strong>スキルDB・スキルツリー</strong>　12月1日のメンテナンスで調整された54スキルの変更を反映しました。スキルDBとスキルツリーの説明欄で、調整後の攻撃力やレベル別の効果を確認できます。</li>
+          <li><strong>ヴィゴールの習得条件</strong>　前提スキルは「サーヴァントウェポン：デモリッションLv 3」のみになりました。「ストームスラッシュLv 5」の前提線を削除し、前提スキルとして自動取得する対象から外しました。以前のスキル構成で取得済みのストームスラッシュは、そのレベルで復元されます。</li>
+          <li><strong>公式告知</strong>　<a href="https://ragnarokonline.gungho.jp/cms/news/skillrenewal2612" target="_blank" rel="noopener noreferrer">4次職・拡張4次職スキルなどの一部リニューアルを実施！</a></li>
+        </ul>
+      </details>
+      <details>
+        <summary><strong>v1.0　公開版</strong> <time datetime="2026-11-29">2026年11月29日</time></summary>
+        <ul>
+          <li><strong>対応職業</strong>　スキルツリーを3本から21本に拡充しました。マジシャン、アーチャー、マーチャント、シーフ、アコライト、テコンキッド、忍者、ガンスリンガー、スーパーノービス、サモナーの各系統を追加しました。</li>
+          <li><strong>職業選択</strong>　トップの職業を公式の掲載順に並べ、トルバドゥールとトルヴェールは横に並べました。左上のメニューでも職業系統を選んでから分岐先を開けます。</li>
+          <li><strong>スキルDB</strong>　収録数を190件から1,361件に拡充しました。このうち119件は、ホムンクルス・精霊・ABR・植物モンスターなどが使うスキルツリー外のスキルです。「ピアーシングショット」「ハイマグナムブレイク」「スパイラルピアースマックス」の詳細も収録しました。</li>
+          <li><strong>検索と表示順</strong>　職業系統や使用者分類で絞り込めるようになりました。職業名・使用者名はひらがなでも検索できます。一覧は分類メニュー順に並び、フルスロットルなど全職業系統に共通するスキルは絞り込み後も末尾に表示します。初期表示は50件で、検索は全件が対象です。</li>
+          <li><strong>スキルツリー</strong>　前提スキルと派生先は、カードや他の線が妨げにならない場合に直線で結ぶようにしました。テコンキッドのJobLv上限は40～50から選択でき、拳聖・ソウルリンカーは50固定です。</li>
+          <li><strong>スキル説明</strong>　マウスオーバーではパッシブスキルの消費SP・APを省き、アクティブスキルの消費APは実際に消費する場合だけ表示します。パッシブスキルの詳細では「その他情報」が空の場合に見出しを省きました。</li>
+        </ul>
+      </details>
+      <details>
+        <summary><strong>v0.3</strong> <time datetime="2026-11-28">2026年11月28日</time></summary>
+        <ul>
+          <li><strong>セーブ・ロード</strong>　スキル構成とJobLv上限を、メモ付きで全職業共通の20枠に保存できます。画面右上から保存枠を開けます。トップの一覧からも職業名とメモを見てスキル構成を読み込めます。保存先は使用中のブラウザです。</li>
+          <li><strong>スキルDB</strong>　3系統の190スキルを一覧にしました。スキル名や説明文で検索し、職業・系列で絞り込めます。各項目を開くと公式説明の原文、習得条件、レベル別の消費SP・APなどを確認できます。</li>
+          <li><strong>JobLv上限</strong>　ロードナイトとパラディンのJobLv上限を60～70から選べます。設定に合わせて残りポイントを再計算し、共有用URLにも上限を記録します。</li>
+          <li><strong>表示テーマ</strong>　画面右上でダークとライトを切り替えられます。選んだテーマは次回も適用されます。</li>
+          <li><strong>共通メニュー</strong>　トップ・スキルツリー・スキルDBの左上に同じメニューを設置しました。「スキル資料」からDBを開き、「職業別スキルツリー」からスキルを設定したい職業を選べます。</li>
+        </ul>
+      </details>
+      <details>
+        <summary><strong>v0.2</strong> <time datetime="2026-11-28">2026年11月28日</time></summary>
+        <ul>
+          <li><strong>職業選択</strong>　トップに職業イラストと転職順を表示し、3つの系統から選べるようにしました。各職業のスキルツリーからは画面上部の「RO スキルプランナー」で戻れます。</li>
+          <li><strong>1次職のJobLv</strong>　ナイト系・クルセイダー系では、ソードマンのJobLv上限を40～50から選べます。残りポイントと上位職からの使用分も再計算します。</li>
+          <li><strong>職業URL</strong>　公式の系統名に合わせて knight・crusader・druid に統一しました。以前のURLも引き続き開けます。</li>
+          <li><strong>共有用URL</strong>　取得したスキルを固定IDで記録し、URLの末尾を短いコードにしました。以前の共有用URLからもスキル構成を復元できます。</li>
+          <li><strong>派生線</strong>　職内は白寄りの実線、上位職への派生は同色の破線にしました。破線はカード間の空きを通る短い経路を優先します。</li>
+        </ul>
+      </details>
+      <details>
+        <summary><strong>v0.1　サイト公開</strong> <time datetime="2026-11-27">2026年11月27日</time></summary>
+        <ul>
+          <li>RO スキルプランナーを公開しました。ドラゴンナイト系・インペリアルガード系・ドルイド系の3系統に対応し、スキルの検索、ポイントの割り振り、URLを使ったスキル構成の共有ができます。</li>
+        </ul>
+      </details>
+  </main>
+  <main class="frame catalog" id="catalog" hidden>
+    <h2>スキルDB</h2>
+    <div class="catalog-tools">
+      <label>キーワード<input type="search" id="catalog-query" placeholder="スキル名・説明文"></label>
+      <label>職業系統・使用者分類<select id="catalog-group"><option value="">すべて</option></select></label>
+      <label>職業・使用者名<input type="search" id="catalog-job" list="catalog-job-options" placeholder="例　ソーサラー、セラ" autocomplete="off"></label>
+      <datalist id="catalog-job-options"></datalist>
+      <label>系列<select id="catalog-kind"><option value="">すべて</option><option value="active">アクティブ</option><option value="passive">パッシブ</option></select></label>
+      <span id="catalog-count" role="status">読み込み中…</span>
+    </div>
+    <div id="catalog-list"></div>
+    <button type="button" id="catalog-more" hidden>さらに表示</button>
+    <p id="catalog-empty" hidden>該当するスキルがありません。</p>
+  </main>
+  <main class="frame site-layout" hidden>
+    <div class="family-content">
+      <section class="tree-area" aria-label="スキルツリー">
+        <div class="tree-tools">
+          <label for="skill-search">スキルを検索</label>
+          <input id="skill-search" type="search" placeholder="例　ドラゴンブレス" autocomplete="off">
+          <div class="connection-key" aria-label="接続線の凡例"><span class="key-base">職内</span><span class="key-cross">上位職への派生</span><span class="key-prerequisite">前提</span><span class="key-dependent">派生</span></div>
+          <details class="guide"><summary>操作方法</summary><p>カードにカーソルを合わせると、前提と派生の線が強調されます。スキル名で詳細を開き、丸でLvを指定します。アイコンでLv0に戻せます。</p></details>
+        </div>
+        <p id="plan-error" role="alert"></p>
+        <p id="no-results" class="no-results" hidden>該当するスキルがありません。</p>
+        <div id="tree"><canvas id="cross-connections" class="connections" aria-hidden="true"></canvas></div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="frame">
+      <p>本サイトは『ラグナロクオンライン』の非公式ファンサイトです。</p>
+      <p lang="en">© Gravity Co., Ltd. &amp; Lee MyoungJin(studio DTDS). All Rights Reserved.<br>Published by GungHo Online Entertainment, Inc.</p>
+      <p>当コンテンツの再利用（再転載・配布など）は、禁止しています。</p>
+    </div>
+  </footer>
+  <aside id="inspector" class="inspector" aria-label="スキルの説明" hidden></aside>
+  <dialog id="skill-details" closedby="any" aria-label="スキルの詳細">
+    <form method="dialog" class="dialog-bar"><button type="submit">閉じる</button></form>
+    <div id="dialog-inspector"></div>
+  </dialog>
+  <dialog id="saves-dialog" aria-labelledby="saves-title" closedby="any">
+    <form class="saves-heading" method="dialog">
+      <h2 id="saves-title">セーブ・ロード</h2>
+      <button type="submit">閉じる</button>
+    </form>
+    <p id="saves-family"></p>
+    <label for="save-slot">保存枠</label>
+    <select id="save-slot"></select>
+    <label for="save-memo">メモ（任意）</label>
+    <textarea id="save-memo" rows="3" placeholder="例　ボス戦用、支援スキル優先"></textarea>
+    <div class="save-actions">
+      <button type="button" id="write-slot">セーブ</button>
+      <button type="button" id="load-slot">ロード</button>
+      <button type="button" id="delete-slot">削除</button>
+    </div>
+    <div id="save-confirm" hidden>
+      <p id="confirm-text"></p>
+      <button type="button" id="confirm-action"></button>
+      <button type="button" id="cancel-action">キャンセル</button>
+    </div>
+    <p id="save-status" role="status"></p>
+  </dialog>
+  <dialog id="code-dialog" aria-labelledby="code-title">
+    <div class="saves-heading">
+      <h2 id="code-title">スキル構成を読み込む</h2>
+      <form method="dialog"><button>閉じる</button></form>
+    </div>
+    <div id="code-export" hidden>
+      <span class="field-caption" id="url-output-caption">共有用URL</span>
+      <div class="code-row">
+        <input type="text" id="url-output" aria-labelledby="url-output-caption" readonly spellcheck="false">
+        <button type="button" id="url-copy">URLをコピー</button>
+      </div>
+      <span class="field-caption" id="code-output-caption">復元用コード</span>
+      <div class="code-row">
+        <input type="text" id="code-output" aria-labelledby="code-output-caption" readonly spellcheck="false">
+        <button type="button" id="code-copy">コードをコピー</button>
+      </div>
+    </div>
+    <form id="code-import">
+      <span class="field-caption" id="code-input-caption">URLまたはコードを貼り付け</span>
+      <div class="code-row">
+        <input type="text" id="code-input" aria-labelledby="code-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="submit">読み込む</button>
+      </div>
+    </form>
+    <p id="code-status" role="status"></p>
+  </dialog>
+</body>
+</html>

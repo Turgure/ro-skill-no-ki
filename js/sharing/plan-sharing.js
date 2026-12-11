@@ -1,3 +1,5 @@
+import { loadFamily } from "../skill-data.js";
+
 const jobAliases = new Map([
   ["knigt", "knight"], ["dragonknight", "knight"],
   ["imperialguard", "crusader"], ["alitea", "druid"],
@@ -81,11 +83,10 @@ export function setupPlanCodes(current) {
     }
     if (parsed && parsed.job !== current?.job) {
       try {
-        const [{ families }, { createPlanner }] = await Promise.all([
-          import("../../data/families.js?view=maintenance-20261201"), import("../tree/plan.js?view=novice-summoner"),
+        const [target, { createPlanner }] = await Promise.all([
+          loadFamily(parsed.job), import("../tree/plan.js?view=novice-summoner"),
         ]);
         if (!dialog.open || input.value.trim() !== submittedText) return;
-        const target = families.find(family => family.slug === parsed.job);
         if (target && createPlanner(target).decodePlan(parsed.build)) {
           const url = new URL("./", location.href);
           url.searchParams.set("job", target.slug);

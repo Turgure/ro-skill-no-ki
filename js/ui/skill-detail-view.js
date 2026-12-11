@@ -1,12 +1,10 @@
-import { officialDetails } from "../../data/catalog/official-details.js?view=maintenance-20261201";
-
 import { element } from "./ui-element.js";
 export { element };
 
 // SP and AP occupy the last two columns of the official level table.
-export function popupStatCount(skill) {
+export function popupStatCount(skill, info) {
   if (skill.kind !== "active") return 4;
-  return officialDetails[skill.officialId].levels.some(row => row[5] > 0) ? 6 : 5;
+  return info.levels.some(row => row[5] > 0) ? 6 : 5;
 }
 
 function officialLevelTable(levels, current, columnCount) {
@@ -18,7 +16,7 @@ function officialLevelTable(levels, current, columnCount) {
     head + '</tr></thead><tbody>' + rows.join("") + '</tbody></table></div>';
 }
 
-export function officialBody(skill, current, columnCount = 6, info = officialDetails[skill.officialId]) {
+export function officialBody(skill, current, columnCount, info) {
   const body = element("div", undefined, "detail-body");
   const link = element("a", "公式の説明を読む", "detail-source");
   link.href = "https://rotool.gungho.jp/skill/" + encodeURIComponent(skill.officialId);

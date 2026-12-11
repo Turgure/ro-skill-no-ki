@@ -1,4 +1,34 @@
-import { linkJob, setupPlanCodes } from "./sharing/plan-sharing.js?view=skill-wording";
+import { linkJob, setupPlanCodes } from "./sharing/plan-sharing.js?view=sqlite-json";
+import { feedbackFormId } from "./feedback-form.js?view=deploy-environment";
+
+const formId = feedbackFormId(document.documentElement.dataset.environment);
+const feedbackLink = document.querySelector("#feedback-entry");
+const feedbackDialog = document.querySelector("#feedback-dialog");
+const feedbackFold = document.querySelector("#feedback-fold");
+feedbackLink.href = `https://tally.so/r/${formId}`;
+feedbackDialog.querySelector("a").href = feedbackLink.href;
+feedbackLink.hidden = false;
+
+function setFeedbackFolded(folded) {
+  feedbackDialog.toggleAttribute("data-folded", folded);
+  feedbackFold.setAttribute("aria-expanded", String(!folded));
+  feedbackFold.textContent = folded ? "お問い合わせを再開" : "折りたたむ";
+}
+feedbackFold.addEventListener("click", () => {
+  setFeedbackFolded(!feedbackDialog.hasAttribute("data-folded"));
+});
+feedbackLink.addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !feedbackDialog.show) return;
+  event.preventDefault();
+  setFeedbackFolded(false);
+  if (feedbackDialog.open) {
+    feedbackDialog.querySelector("[autofocus]").focus();
+    return;
+  }
+  feedbackDialog.show();
+  const frame = feedbackDialog.querySelector("iframe");
+  if (!frame.hasAttribute("src")) frame.src = `https://tally.so/embed/${formId}?alignLeft=1`;
+});
 
 const familyToggle = document.querySelector("#family-toggle");
 const familyNav = document.querySelector("#family-nav");
@@ -67,7 +97,17 @@ if (hasTree) {
   for (const selector of [".actions", ".site-layout"]) {
     document.querySelector(selector).hidden = false;
   }
-  import("./tree/app.js?view=tree-brand");
+  const loading = document.querySelector("#tree-loading");
+  const noticeTimer = window.setTimeout(() => { loading.hidden = false; }, 250);
+  import("./tree/app.js?view=search-label")
+    .catch(() => {
+      document.querySelector("#plan-error").textContent = "スキルツリーを読み込めませんでした。ページを再読み込みしてください。";
+    })
+    .finally(() => {
+      window.clearTimeout(noticeTimer);
+      loading.hidden = true;
+      document.querySelector(".site-layout").setAttribute("aria-busy", "false");
+    });
 } else {
   setupPlanCodes();
   if (url.searchParams.get("page") === "skills") {
@@ -75,7 +115,7 @@ if (hasTree) {
     document.querySelector("#catalog").hidden = false;
     document.querySelector("#menu-skill-db").setAttribute("aria-current", "page");
     document.title = "スキルDB｜すきるの樹";
-    import("./catalog/skill-index.js?view=terminology").catch(() => {
+    import("./catalog/skill-index.js?view=sqlite-json").catch(() => {
       document.querySelector("#catalog-count").textContent = "スキルDBを読み込めませんでした。ページを再読み込みしてください。";
     });
   } else if (url.searchParams.get("page") === "history") {
@@ -98,3 +138,6 @@ if (hasTree) {
     if (!url.searchParams.has("job") && new URLSearchParams(location.hash.slice(1)).has("build")) location.reload();
   });
 }
+
+// The selected view is now visible, including the home fallback for unknown routes.
+document.documentElement.removeAttribute("data-route-pending");

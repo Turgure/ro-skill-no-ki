@@ -1,20 +1,18 @@
-import { linkBuild, setupPlanCodes } from "../sharing/plan-sharing.js?view=skill-wording";
+import { linkBuild, setupPlanCodes } from "../sharing/plan-sharing.js?view=sqlite-json";
 import { cardEdge, clearSegment } from "./connection-geometry.js";
-import { element, officialBody, appendRecipe, popupStatCount } from "../ui/skill-detail-view.js?view=maintenance-20261201";
-import { officialDetails } from "../../data/catalog/official-details.js?view=maintenance-20261201";
-import { families } from "../../data/families.js?view=maintenance-20261201";
+import { element, officialBody, appendRecipe, popupStatCount } from "../ui/skill-detail-view.js?view=sqlite-json";
+import { loadFamily } from "../skill-data.js";
 import { createPlanner } from "./plan.js?view=novice-summoner";
-import { skillTreeLayouts } from "../../data/skill-layouts.js?view=novice-summoner";
 
 import { setupSaveSlots } from "../storage/save-slots.js?view=slots100";
 import { listSlots } from "../storage/shared-slots.js?view=slots100";
 
 const requestedFamily = new URLSearchParams(location.search).get("job");
-const family = families.find(item => item.slug === requestedFamily);
-const { skills, jobs, official, draftKey } = family;
+const family = await loadFamily(requestedFamily);
+const { skills, jobs, official, draftKey, officialDetails } = family;
 const treeSkills = skills.filter(skill => !skill.free);
 // Keep the official row and column of every remaining skill. Drop unused trailing rows.
-const layout = skillTreeLayouts[family.id].map(slots => {
+const layout = family.layout.map(slots => {
   const visible = slots.map(id => id !== null && skills[id].free ? null : id);
   return visible.slice(0, visible.findLastIndex(id => id !== null) + 1);
 });
@@ -27,7 +25,6 @@ const inspector = document.querySelector("#inspector");
 const dialog = document.querySelector("#skill-details");
 const dialogInspector = document.querySelector("#dialog-inspector");
 const search = document.querySelector("#skill-search");
-search.placeholder = "例　" + family.searchExample;
 const planError = document.querySelector("#plan-error");
 const undoButton = document.querySelector("#undo");
 const resetButton = document.querySelector("#reset");
@@ -559,7 +556,7 @@ function drawPreview(id) {
     element("p", "内容：" + info.description));
   if (info.effects) body.append(element("p", info.effects));
   inspector.replaceChildren(body);
-  const columnCount = popupStatCount(skill);
+  const columnCount = popupStatCount(skill, info);
   if (columnCount === 4) return;
   const footer = element("div", undefined, "preview-costs");
   for (const [index, label, style] of [[4, "消費SP", "sp"], [5, "消費AP", "ap"]]) {
@@ -577,7 +574,8 @@ function drawDetails(id) {
   const header = element("header", undefined, "detail-head");
   header.append(element("p", jobs[skill.job].name, "overline"), element("h2", skill.name),
     element("p", skill.unavailable ? "未実装" : "習得 Lv " + current + " / " + skill.max, "detail-level"));
-  const body = officialBody(skill, current, popupStatCount(skill));
+  const info = officialDetails[skill.officialId];
+  const body = officialBody(skill, current, popupStatCount(skill, info), info);
   const treeRequirements = skill.prerequisites.filter(([parent]) => !skills[parent].free);
   if (treeRequirements.length) {
     const list = element("ul", undefined, "requires");

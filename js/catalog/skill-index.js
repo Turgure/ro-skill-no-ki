@@ -1,7 +1,7 @@
-import { supplementalSkills } from "../../data/catalog/supplemental-skills.js?view=skills-1418";
-import { otherSkills } from "../../data/catalog/other-skills.js";
-import { families } from "../../data/families.js?view=maintenance-20261201";
+import { loadCatalog, loadCatalogDetails } from "../skill-data.js";
 import { element } from "../ui/ui-element.js";
+
+const { families, outside } = await loadCatalog();
 
 const query = document.querySelector("#catalog-query");
 const groupSelect = document.querySelector("#catalog-group");
@@ -54,16 +54,8 @@ for (const family of families) {
 }
 addGroups("職業系統", [allTree, ...treeGroups]);
 
-// The official lists have their own order. Supplemental records use the official ID
-// so a provisional entry cannot jump ahead of later imports in the same group.
-const supplementsById = [...supplementalSkills].sort((a, b) => {
-  const left = a.officialId.toUpperCase();
-  const right = b.officialId.toUpperCase();
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
-});
 const otherGroups = new Set();
-for (const skill of [...otherSkills, ...supplementsById]) {
+for (const skill of outside) {
   const groups = new Set();
   for (const user of skill.users) {
     const group = user.endsWith("（派生スキル）")
@@ -73,7 +65,7 @@ for (const skill of [...otherSkills, ...supplementsById]) {
     otherGroups.add(group);
     registerOwner(user, allOther, group);
   }
-  entries.set(skill.officialId, { skill, groups, jobs: new Set(skill.users), info: skill.info, iconPath: "./images/skills/other/" + skill.officialId + ".png" });
+  entries.set(skill.officialId, { skill, groups, jobs: new Set(skill.users), iconPath: "./images/skills/other/" + skill.officialId + ".png" });
 }
 // Keep new or unfamiliar groups visible, with その他 always last.
 const preferredGroups = [
@@ -136,10 +128,10 @@ function updateSuggestions() {
 let keywordIndex;
 function prepareKeywords() {
   if (!keywordIndex) {
-    keywordIndex = import("../../data/catalog/official-details.js?view=maintenance-20261201").then(({ officialDetails }) => {
+    keywordIndex = loadCatalogDetails().then(officialDetails => {
       for (const entry of entries.values()) {
         const { skill, jobs } = entry;
-        const info = entry.info ?? officialDetails[skill.officialId];
+        const info = officialDetails[skill.officialId];
         entry.text = normalize([skill.name, skill.label, skill.officialId, ...jobs,
           info?.description, info?.effects, info?.requirements, info?.type,
           skill.officialId === "ECL_PEONYMAMY" ? "ピオニーマニー" : ""].join(" "));
@@ -185,8 +177,8 @@ function rowFor(entry) {
     const status = element("p", "読み込み中…");
     row.append(status);
     try {
-      const { officialBody, appendRecipe } = await import("../ui/skill-detail-view.js?view=maintenance-20261201");
-      const body = skill.guide ? element("div", undefined, "detail-body") : officialBody(skill, undefined, 6, entry.info);
+      const { officialBody, appendRecipe } = await import("../ui/skill-detail-view.js?view=sqlite-json");
+      const body = skill.guide ? element("div", undefined, "detail-body") : officialBody(skill, undefined, 6, (await loadCatalogDetails())[skill.officialId]);
       if (skill.guide) {
         const link = element("a", "公式マニュアル「結婚をする」", "detail-source");
         link.href = skill.guide;

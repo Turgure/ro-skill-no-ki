@@ -1,0 +1,59 @@
+name: Reissue v1.3 as the project bot
+on:
+  push:
+    branches: [automation/reissue-v1.3]
+    paths: [.github/workflows/reissue-v1.3.yml]
+permissions: {}
+concurrency: reissue-v1.3
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: '6171019'
+          private-key: ${{ secrets.RO_SKILL_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Recreate the reviewed file tree in a bot-authored commit and PR
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          APP_SLUG: ${{ steps.bot.outputs.app-slug }}
+        shell: bash
+        run: |
+          set -eu -o pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          base="release/v1.3"
+          head="bot/v1.3-updates"
+          original=a44ab0298869f0a09b1cae2970c231afc7bdfc26
+          parent=90ab79edc7db28d3e5e728a1cb81c20da9f1a8f8
+          tree=de71df0f7e4f83d940e21ed4eac5778f3268f6fd
+          bot="${APP_SLUG}[bot]"
+          test "$bot" = 'ro-skill-no-ki-bot[bot]'
+          test "$(gh api "$repo/git/ref/heads/$base" --jq .object.sha)" = "$parent"
+          test "$(gh api "$repo/git/commits/$original" --jq .tree.sha)" = "$tree"
+          old=$(gh api "$repo/pulls/2")
+          jq -e --arg original "$original" --arg base "$base" '.state=="closed" and (.merged|not) and .head.sha==$original and .base.ref==$base' <<<"$old" >/dev/null
+          id=$(gh api "users/$bot" --jq .id)
+          email="$id+$bot@users.noreply.github.com"
+          message=$(gh api "$repo/git/commits/$original" --jq .message)
+          # A fixed author date makes a retry produce the same commit.
+          date=$(gh api "$repo/git/commits/$original" --jq .author.date)
+          commit=$(jq -n --arg name "$bot" --arg email "$email" --arg date "$date" --arg tree "$tree" --arg parent "$parent" --arg message "$message" '
+            {name:$name,email:$email,date:$date} as $identity |
+            {message:$message,tree:$tree,parents:[$parent],author:$identity,committer:$identity}' |
+            gh api "$repo/git/commits" --input - --jq .sha)
+          exists=$(gh api "$repo/git/matching-refs/heads/$head" | jq -r --arg ref "refs/heads/$head" '.[] | select(.ref==$ref) | .object.sha')
+          if [[ -z "$exists" ]]; then
+            gh api "$repo/git/refs" -f ref="refs/heads/$head" -f sha="$commit" --silent
+          else
+            test "$exists" = "$commit"
+          fi
+          gh api "$repo/commits/$commit" | jq -e --arg bot "$bot" '.author.login==$bot and .committer.login==$bot' >/dev/null
+          existing=$(gh api -X GET "$repo/pulls" -f base="$base" -f head="$GITHUB_REPOSITORY_OWNER:$head" --jq '.[0].number // empty')
+          if [[ -z "$existing" ]]; then
+            existing=$(jq --arg head "$head" --arg base "$base" '{title, body:(.body+"\n\n#2 を専用Bot名義で作り直したPRです。"), head:$head, base:$base}' <<<"$old" |
+              gh api "$repo/pulls" --input - --jq .number)
+          fi
+          gh api "$repo/pulls/$existing" | jq -er --arg bot "$bot" --arg commit "$commit" 'select(.user.login==$bot and .head.sha==$commit) | .html_url'

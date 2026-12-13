@@ -1,4 +1,4 @@
-import { capacity, jobNames, listSlots, loadLink, writeSlot } from "./shared-slots.js?view=slots100";
+import { capacity, jobNames, listSlots, loadLink, writeSlot } from "./shared-slots.js?view=modules";
 
 export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
   const dialog = document.querySelector("#saves-dialog");

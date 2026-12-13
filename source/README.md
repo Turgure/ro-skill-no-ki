@@ -1,24 +1,84 @@
 # スキルデータ
 
-`ro-skills.sqlite3` が編集用の原本です。ブラウザは職業別JSONを取得し、スキルDB画面では一覧用JSONを取得します。キーワード検索や詳細の展開時に、説明文とレベル別数値を読み込みます。
+`ro-skills.sqlite3` が編集用の原本です。職業・スキル情報は `data/`、サイト固有の配置や表示用索引は `view-data/` に生成します。スキルアイコンは `skill_icons` から `images/skills/<公式スキルID>.png` に出力します。生成済みのJSONやスキルアイコンを直接編集すると、次回の生成時に上書きされます。
 
 ## 更新手順
 
 1. SQLiteで `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。
-2. リポジトリのルートで `python3 scripts/export-skills.py` を実行します。標準ライブラリだけを使います。
-3. `python3 scripts/export-skills.py --check` で配信ファイルとの一致を確認し、SQLiteと生成されたJSONを同じ変更としてコミットします。
+2. リポジトリのルートで `python3 -B scripts/export-skills.py` を実行します。標準ライブラリだけを使います。
+3. `node scripts/render-pages.mjs` で職業別ページとメニューを生成します。
+4. `node scripts/render-pages.mjs --check` と `python3 -B scripts/export-skills.py --check` で配信ファイルとの一致を確認し、SQLite、生成したJSON・PNG・HTMLを同じ変更としてコミットします。
 
 | テーブル | 内容 |
 | --- | --- |
 | `skills`・`skill_levels` | 公式ID、名称、説明、最大Lv、レベルごとの詠唱時間・SP・APなど |
-| `learnable_jobs`・`prerequisites` | 公式情報の習得職業、習得条件 |
+| `jobs`・`family_routes` | 職業名・公式の参照先と、系統ごとの転職経路（最終職を含む） |
+| `learnable_jobs`・`prerequisites` | 習得職業と職業別の習得条件。job_id は jobs への外部キー |
+| `skill_users`・`skill_categories` | ツリー外の使用者、分類と表示順。派生スキルは元の職業も参照 |
+| `unresolved_job_links` | 職業名が空欄だった元のリンク。誤った関連付けを防ぐため、元のURLと順序を保存し、職業IDの出力から除外 |
 | `source_pages`・`skill_icons` | 取り込み元の公式ページの表とアイコン |
 | `skill_annotations` | スキル詳細の注記、AP回復・消費の表示 |
 | `tree_jobs`・`tree_slots`・`tree_prerequisites` | 系統別のJobLv、ツリー上の配置、親スキルと必要Lv |
 | `planner_families`・`tree_skill_extras` | プランナーの職業設定、個別の補足データ |
 | `catalog_skills`・`catalog_users` | ツリー外スキルの表示順、表示名、使用者分類 |
 
-既存のスキルを移動するときは、ツリーの位置とは独立した `tree_slots.planner_id` を維持してください。共有コードの採番はアプリ側の `data/skill-codes.js` で管理します。
+既存のスキルを移動するときは、ツリーの位置とは独立した `tree_slots.planner_id` を維持してください。保存データと共有コードはこのIDを使うため、新規スキルは末尾に追加し、既存のIDを振り直さないでください。
+
+## ゲームデータと参照方法
+
+| ファイル | 内容 |
+| --- | --- |
+| `data/jobs.json` | 職業IDごとの名前と公式URL |
+| `data/families.json` | 系統の slug、最終職の jobId、最終職までの routeIds、公式URL |
+| `data/skill-users.json` | 使用者IDごとの categoryId、必要に応じて個別の名前、jobId、公式URL |
+| `data/skill-categories.json` | 分類IDごとの名前と表示順（order） |
+| `data/jobs/<slug>.json` | 職業別のJobLv上限・下限と、公式スキルIDごとの習得職・前提条件・ポイント消費の有無 |
+| `data/skills/<slug>.json` | その系統だけに登場するスキルの定義 |
+| `data/skills/shared/*.json` | 複数系統で共有するスキルの定義。全系統共通は common、その他は表示順で最初に登場する系統の一次職ごとに格納 |
+| `data/skills/outside.json` | ツリー外のスキル定義。userIds から使用者と分類を参照 |
+
+職業IDは原則として公式の職業別スキル一覧URLのフラグメントを採用しています。バード・ダンサーなど同じURLを共有する職業には個別のIDを割り当てています。表示名を変更する際はマスタの name を更新し、IDを維持します。公式説明文は原文のまま保持します。
+
+`data/skills/` の jobIds は公式情報に記載の習得職業です。ツリーでの習得段階は `data/jobs/<slug>.json` の jobId を参照します。転職経路の routeIds には通常の2次職も含み、ツリーの段階数とは異なる場合があります。例えばメテオストームはアークメイジのツリーでは WIZARD_H に対応します。
+
+ツリー外では userIds → 使用者 → categoryId の順で参照します。個別名のない使用者は分類名、職業に対応する使用者は職業名を表示します。DERIVED は参照先の職業名に分類名を添えて表示し、親職業の順に並べます。装備やギルドは職業として登録しません。
+
+別のアプリで利用する場合は `data/skills/` 配下の JSON を再帰的に読み、公式IDをキーに結合します。各IDの定義は全ファイルを通して1件です。ファイルの所属は習得可否を表しません。職業別に抽出するには `data/jobs/<slug>.json` の `skills` のキーを使います。
+
+例としてメテオストームの公式IDは `WZ_METEOR` です。`data/jobs/wizard.json` の `skills.WZ_METEOR.prerequisites` には、前提スキルの公式IDと必要Lvが入ります。`free` が true のスキルはポイント計算の対象外です。
+
+`levels` の各行は `level`、`fixedCastMs`（固定詠唱）、`variableCastMs`（変動詠唱）、`skillDelayMs`（スキルディレイ）、`cooldownMs`（再使用待機時間）、`spCost`、`apCost` を持ちます。時間はミリ秒です。未記載の値は null、数値の0は0のまま保持します。
+
+## 系列・習得条件・AP
+
+`scripts/skill_rules.py` で、SQLiteの値から次のマスタと構造化データを生成します。SQLiteは読み取り専用で開きます。画面と全文検索では `officialText.type` と `officialText.requirements` の原文を使用します。説明と効果の原文は `description` と `effects` にあります。
+
+| マスタ | スキル側の項目 | 内容 |
+| --- | --- | --- |
+| `data/skill-types.json` | `typeId` | ACTIVE、PASSIVE、UNKNOWN（系列未記載など） |
+| `data/skill-attributes.json` | `attributeIds` | 演奏、合奏、ヒールなどの属性。複数の属性を持てます |
+| `data/requirement-types.json` | `requirements[].typeId` | スキル、レベル、クエスト、状態などの条件種別 |
+| `data/ap-types.json` | `apTypeId` | GAIN はAP回復、COST はAP消費。AP表示の指定がない場合は省略 |
+
+`requirements` は公式の習得条件を記載順に保持します。前提スキルは `skillId` と `minLevel`、職業別の記述は `appliesToJobId` で表します。同一職業に適用される条件を合わせて参照し、別職業の条件を同時に要求しません。記載のない職業の習得可否はこの配列から推定できません。実際のスキルツリーでポイントを計算するときは、引き続き職業別の `prerequisites` を使います。
+
+複合条件は関連する情報を1件にまとめます。例として `QUEST_CLEAR` の `minJobLevel` はクエストに付記されたJobLvです。`includeFamily` は「○○系」、`grantedByPartyMember` はパーティーメンバーによる付与を示します。解釈できない条件は `TEXT` として原文を保持します。
+
+`levels[].apCost` は公式の消費値で、`levels[].apGain` はAP回復の印と明示的な固定値または全Lvの回復値がそろう場合に出力します。条件付き回復や他者への回復は自己回復量に含めません。未記載の値は0と区別してください。
+
+## サイト用の索引
+
+`view-data/trees/<slug>.json` はツリー配置（slot）と保存・共有用の番号（saveIndex）、`view-data/catalog.json` はスキルDB用の一覧と表示順を持ちます。どちらにも初期表示に必要な名前や最大Lv、詳細データの参照先（group）を含めます。
+
+ツリーの初期表示では職業別の習得条件と配置を読み込みます。詳細表示時には `data/skills/<group>.json` を読み込み、同一ページ内で再利用します。スキルDBのキーワード検索では説明文も対象になるため、全グループを読み込みます。
+
+## 画面の生成
+
+共通レイアウトは `source/templates/layout.tpl`、各画面の本文は `source/templates/pages/`、共通部品は `source/templates/partials/` にあります。職業画像の対応表は `source/config/job-portraits.json` です。
+
+`css/` は機能別に分け、`scripts/render-pages.mjs` でページごとに必要なスタイルを指定します。`js/entry.js` は各画面の起動、`js/shared/` はデータ取得とパス解決、`js/ui/` は共通の画面操作を担当します。ツリーの編集履歴・自動保存・描画は `js/tree/` で管理します。
+
+職業一覧、テンプレート、職業画像の対応表を変更したら、JSON出力後に `node scripts/render-pages.mjs` を実行します。TOPの `index.html` と `pages/` 配下のHTMLをまとめて生成します。`node scripts/render-pages.mjs --check` で出力を検証できます。
 
 ## 移行時の照合
 

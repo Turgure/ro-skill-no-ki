@@ -1,0 +1,23 @@
+{
+  "knight": "dragon-knight.png",
+  "crusader": "imperial-guard.png",
+  "wizard": "arch-mage.png",
+  "sage": "elemental-master.png",
+  "hunter": "windhawk.png",
+  "bard": "troubadour.png",
+  "dancer": "trouvere.png",
+  "blacksmith": "meister.png",
+  "alchemist": "biolo.png",
+  "assassin": "shadow-cross.png",
+  "rogue": "abyss-chaser.png",
+  "priest": "cardinal.png",
+  "monk": "inquisitor.png",
+  "star": "sky-emperor.png",
+  "linker": "soul-ascetic.png",
+  "kagerou": "shinkiro.png",
+  "oboro": "shiranui.png",
+  "gunslinger": "night-watch.png",
+  "druid": "druid.png",
+  "supernovice": "hyper-novice.png",
+  "do_summoner": "spirit-handler.png"
+}

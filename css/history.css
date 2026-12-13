@@ -1,0 +1,8 @@
+.release-history { max-width: 52rem; padding-block: 1.5rem 3rem; }
+.release-history h2 { margin: 0 0 1rem; font-size: 1.55rem; }
+.release-history details { padding-block: .6rem; border-top: 1px solid var(--line); }
+.release-history summary { width: fit-content; cursor: pointer; padding-block: .2rem; color: var(--aqua); }
+.release-history summary:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.release-history time { margin-inline-start: .45rem; font-size: .875rem; color: var(--muted); }
+.release-history ul { margin: .4rem 0 0; padding-inline-start: 1.35rem; font-size: .94rem; }
+.release-history li + li { margin-top: .3rem; }

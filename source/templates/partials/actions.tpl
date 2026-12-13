@@ -1,0 +1,5 @@
+        <div class="actions" role="group" aria-label="スキル構成の編集">
+          <button type="button" id="undo" disabled aria-label="元に戻す" title="元に戻す"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M5 10h9a6 6 0 0 1 0 10"/></svg></button>
+          <button type="button" id="redo" disabled aria-label="やり直す" title="やり直す"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M19 10h-9a6 6 0 0 0 0 10"/></svg></button>
+          <button type="button" id="reset" disabled aria-label="スキル構成をリセット" title="スキル構成をリセット"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 7 7-9 9H7l-5-5 11-11ZM6 11l7 7m-2 2h10"/></svg></button>
+        </div>

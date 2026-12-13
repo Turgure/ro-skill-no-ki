@@ -1,0 +1,63 @@
+#feedback-dialog {
+  overflow: hidden;
+}
+#feedback-dialog[open] { display: flex; flex-direction: column; }
+#feedback-dialog .dialog-bar { align-items: center; gap: 1rem; flex-shrink: 0; }
+#feedback-dialog iframe { width: 100%; min-height: 0; flex: 1; border: 0; background: white; }
+#feedback-dialog[open] {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  width: clamp(22rem, 32vw, 28rem);
+  height: min(40rem, calc(100dvh - 5rem));
+  z-index: 6;
+  box-shadow: 0 .5rem 2rem #0005;
+}
+#feedback-fold { margin-inline-end: auto; }
+#feedback-dialog[open][data-folded] { height: calc(2.75rem + 2px + var(--feedback-safe-bottom, 0px)); }
+#feedback-dialog[data-folded] .dialog-bar > :not(#feedback-fold) { display: none; }
+#feedback-dialog[data-folded] iframe { opacity: 0; visibility: hidden; }
+#feedback-dialog[data-folded] .dialog-bar { padding: 0; }
+#feedback-dialog[data-folded] #feedback-fold {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--aqua);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #feedback-dialog[open] {
+    transition: width 240ms ease-in-out, height 240ms ease-in-out;
+  }
+  #feedback-dialog iframe {
+    transition: opacity 180ms ease-in-out, visibility 0s;
+  }
+  #feedback-dialog[data-folded] iframe {
+    transition-delay: 0s, 180ms;
+    pointer-events: none;
+  }
+}
+@media (hover: hover) {
+  #feedback-dialog[data-folded] #feedback-fold:hover {
+    background-color: color-mix(in srgb, var(--surface) 90%, var(--aqua));
+  }
+}
+@media (width >= 60rem) {
+  #feedback-dialog[open][data-folded] { width: 13rem; }
+}
+@media (width < 60rem) {
+  #feedback-dialog[open] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: min(80dvh, 42rem);
+    --feedback-safe-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: var(--feedback-safe-bottom);
+    border-radius: .875rem .875rem 0 0;
+  }
+  #feedback-dialog .dialog-bar { gap: .5rem; justify-content: space-between; }
+  #feedback-dialog .dialog-bar button { min-height: 2.75rem; }
+  body:has(#feedback-dialog[open][data-folded]) .site-footer {
+    padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}

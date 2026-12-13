@@ -1,11 +1,12 @@
+import { loadJobNames } from "../shared/skill-data.js";
+import { treeURL } from "../shared/paths.js";
+
 // Each active slot has its own key so writes to different slots never collide.
 export const capacity = 100;
 const legacyCapacity = 20;
 const prefix = "ro-skill-planner.shared-slot.";
 const indexKey = prefix + "legacy-index";
-export const jobNames = new Map([...document.querySelectorAll("#chooser .career")].map(link => [
-  new URL(link.href).searchParams.get("job"), link.querySelector("strong").textContent,
-]));
+export const jobNames = await loadJobNames();
 
 function decode(raw, legacyJob) {
   try {
@@ -65,7 +66,9 @@ export function writeSlot(n, record) {
 }
 
 export function loadLink({ n, record }) {
-  return "?job=" + encodeURIComponent(record.job) + "&slot=" + n;
+  const url = treeURL(record.job);
+  url.hash = "slot=" + n;
+  return url.href;
 }
 
 export function showHomeSlots() {

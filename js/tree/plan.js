@@ -1,12 +1,11 @@
 import { packBuild, unpackBuild } from "../sharing/build-codec.js?view=job-limits";
-import { skillCodes } from "../../data/skill-codes.js?view=novice-summoner";
+
+// The planner adapter orders skills by their permanent save index.
+const legacyLengths = { knight: 57, imperialguard: 71, druid: 77 };
 
 export function createPlanner({ id, skills, jobs }) {
-  const { officialIds, legacyLength } = skillCodes[id];
-  const byOfficialId = new Map(skills.map(skill => [skill.officialId, skill]));
-  const orderedSkills = officialIds.map(key => byOfficialId.get(key));
-  if (orderedSkills.filter(Boolean).length !== skills.length) {
-    throw new Error("共有リンク用のスキルID表を確認してください。");
+  if (skills.some((skill, index) => skill.id !== index)) {
+    throw new Error("スキルIDの並び順を確認してください。");
   }
   const defaultLimits = jobs.map(job => job.limit);
 
@@ -17,25 +16,25 @@ export function createPlanner({ id, skills, jobs }) {
   function pointUsage(levels, jobLimits = defaultLimits) {
     const used = jobs.map(() => 0);
     const remaining = jobLimits.map(limit => limit - 1);
-    const borrowedFrom = jobs.map(() => []);
     const spentOnLower = jobs.map(() => 0);
     for (const skill of skills) {
       if (!skill.free) used[skill.job] += levels[skill.id];
     }
+    // Check from the highest job so lower tiers cannot cover a higher tier's shortage.
+    let available = 0;
     for (let job = jobs.length - 1; job >= 0; job--) {
-      let needed = used[job];
-      for (let pool = job; pool < jobs.length && needed > 0; pool++) {
-        const cost = Math.min(remaining[pool], needed);
-        remaining[pool] -= cost;
-        needed -= cost;
-        if (pool !== job && cost > 0) {
-          spentOnLower[pool] += cost;
-          borrowedFrom[job].push({ pool, cost });
-        }
-      }
-      if (needed > 0) return { valid: false, job, shortage: needed };
+      available += remaining[job] - used[job];
+      if (available < 0) return { valid: false, job, shortage: -available };
     }
-    return { valid: true, used, remaining, spentOnLower, borrowedFrom };
+    // Each job covers the previous job's overflow before paying for its own skills.
+    let overflow = 0;
+    for (let job = 0; job < jobs.length; job++) {
+      spentOnLower[job] = overflow;
+      const balance = remaining[job] - overflow - used[job];
+      remaining[job] = Math.max(0, balance);
+      overflow = Math.max(0, -balance);
+    }
+    return { valid: true, used, remaining, spentOnLower };
   }
 
   function unmetRequirements(levels, skill) {
@@ -84,16 +83,16 @@ export function createPlanner({ id, skills, jobs }) {
   }
 
   function encodePlan(levels, jobLimits = defaultLimits) {
-    return packBuild(levels, jobLimits, defaultLimits, orderedSkills);
+    return packBuild(levels, jobLimits, defaultLimits, skills);
   }
 
   function decodeLegacy(value) {
     const match = /^(?:1-|2-(\d{2})-)([0-9a]+)$/.exec(value);
-    if (!match || match[2].length !== legacyLength) return null;
+    if (!match || match[2].length !== legacyLengths[id]) return null;
     const levels = emptyPlan();
     for (const [code, digit] of Array.from(match[2]).entries()) {
       if (digit === "0") continue;
-      const skill = orderedSkills[code];
+      const skill = skills[code];
       if (!skill) return null;
       levels[skill.id] = parseInt(digit, 36);
     }
@@ -105,7 +104,7 @@ export function createPlanner({ id, skills, jobs }) {
   function decodePlan(value) {
     if (typeof value !== "string") return null;
     const plan = value.startsWith("3-")
-      ? unpackBuild(value.slice(2), emptyPlan(), orderedSkills, defaultLimits)
+      ? unpackBuild(value.slice(2), emptyPlan(), skills, defaultLimits)
       : decodeLegacy(value);
     if (!plan) return null;
     const { levels, jobLimits } = plan;

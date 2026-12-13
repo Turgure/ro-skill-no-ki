@@ -1,4 +1,4 @@
-"""Generate static JSON from the canonical SQLite database (Python standard library)."""
+"""Build reusable domain records and separate planner assets from SQLite."""
 import argparse
 import json
 import re
@@ -6,138 +6,214 @@ import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
+from skill_rules import add_ap, classify, read_requirements, rule_masters
+
 ROOT = Path(__file__).resolve().parents[1]
 DATABASE = ROOT / "source" / "ro-skills.sqlite3"
-DATA = (ROOT / "dist" if (ROOT / "dist" / "index.html").is_file() else ROOT) / "data"
+SITE = ROOT / "dist" if (ROOT / "dist").is_dir() else ROOT
+
+def masters(db):
+    jobs = {key: dict(name=name, official=url) for key, name, url in
+            db.execute("SELECT job_id, name, official_url FROM jobs ORDER BY job_id")}
+    categories = {key: dict(name=name, order=ordinal) for key, name, ordinal in
+                  db.execute("SELECT category_id, name, ordinal FROM skill_categories ORDER BY ordinal")}
+    users = {}
+    for key, category, name, job_id, url in db.execute("""
+        SELECT user_id, category_id, name, job_id, official_url FROM skill_users ORDER BY user_id
+    """):
+        entry = dict(categoryId=category)
+        if name:
+            entry["name"] = name
+        if job_id:
+            entry["jobId"] = job_id
+        if url:
+            entry["official"] = url
+        users[key] = entry
+    return {"data/jobs.json": jobs, "data/skill-categories.json": categories, "data/skill-users.json": users}
 
 
 def skill_records(db):
     levels = defaultdict(list)
-    for code, level, *values in db.execute("""
+    for code, lv, fixed, variable, delay, cooldown, sp, ap in db.execute("""
         SELECT code, level, fixed_cast, variable_cast, skill_delay, cooldown, sp_cost, ap_cost
         FROM skill_levels ORDER BY code, level
     """):
-        if level != len(levels[code]) + 1:
-            raise ValueError(f"{code}: level sequence has a gap at {level}")
-        levels[code].append(values)
+        if lv != len(levels[code]) + 1:
+            raise ValueError(f"{code}: level sequence has a gap at {lv}")
+        levels[code].append(dict(level=lv, fixedCastMs=fixed, variableCastMs=variable,
+                                 skillDelayMs=delay, cooldownMs=cooldown, spCost=sp, apCost=ap))
 
     owners = defaultdict(list)
-    for code, name in db.execute("SELECT code, job_name FROM learnable_jobs ORDER BY rowid"):
-        owners[code].append(name)
-    tree_codes = {code for code, in db.execute("SELECT DISTINCT code FROM tree_slots WHERE code IS NOT NULL")}
-    cards, details = {}, {}
+    for code, job_id in db.execute("SELECT code, job_id FROM learnable_jobs ORDER BY code, ordinal"):
+        owners[code].append(job_id)
+    conditions = read_requirements(db)
+    skills = {}
     for code, name, maximum, kind, description, effects, requirements, note, mark in db.execute("""
         SELECT code, name, max_level, skill_type, description, effects, requirements, note, ap_mark
         FROM skills LEFT JOIN skill_annotations USING(code) ORDER BY code
     """):
-        if kind.startswith("パッシブ"):
-            category = "passive"
-        elif kind.startswith("アクティブ"):
-            category = "active"
-        else:
-            category = "unknown"
-        cards[code] = dict(officialId=code, name=name, max=maximum, kind=category)
-        info = dict(description=description, effects=effects, requirements=requirements,
-                    type=kind, levels=levels[code])
-        if code in tree_codes:
-            info["jobs"] = owners[code]
+        type_id, attributes = classify(kind)
+        rules = conditions[code]
+        if requirements and not rules:
+            rules = [dict(typeId="TEXT", text=requirements)]
+        info = dict(name=name, max=maximum, typeId=type_id, attributeIds=attributes,
+                    jobIds=owners[code], requirements=rules,
+                    officialText=dict(type=kind, requirements=requirements),
+                    description=description, effects=effects, levels=levels[code])
         if note is not None:
             info["note"] = note
-        if mark is not None:
-            info["apMark"] = mark
-        details[code] = info
-    return cards, details
+        add_ap(info, mark)
+        skills[code] = info
+    # Only the recipe and implementation status supplement the official data.
+    for code, raw in db.execute("SELECT code, fields_json FROM tree_skill_extras"):
+        for key, value in json.loads(raw).items():
+            if key in ("unavailable", "extra"):
+                if skills[code].setdefault(key, value) != value:
+                    raise ValueError(f"{code}: inconsistent {key}")
+    return skills
 
 
-def build_family(db, row, cards, details):
-    family, slug, name, route, official, draft_key, example = row
+def build_family(db, family):
     jobs = []
     for tier, job, limit, minimum in db.execute("""
-        SELECT tier, job_name, job_level_limit, min_limit FROM tree_jobs
+        SELECT tier, job_id, job_level_limit, min_limit FROM tree_jobs
         WHERE family=? ORDER BY tier
     """, (family,)):
         if tier != len(jobs):
             raise ValueError(f"{family}: non-contiguous tier {tier}")
-        jobs.append(dict(name=job, limit=limit))
+        jobs.append(dict(jobId=job, limit=limit))
         if minimum is not None:
             jobs[-1]["minLimit"] = minimum
 
-    prerequisites = defaultdict(list)
-    for code, parent_id, level in db.execute("""
-        SELECT p.code, s.planner_id, p.required_level FROM tree_prerequisites p
-        JOIN tree_slots s ON s.family=p.family AND s.code=p.parent_code
-        WHERE p.family=? ORDER BY p.code, p.ordinal
+    prerequisites = defaultdict(dict)
+    for code, parent, level in db.execute("""
+        SELECT code, parent_code, required_level FROM tree_prerequisites
+        WHERE family=? ORDER BY code, ordinal
     """, (family,)):
-        prerequisites[code].append([parent_id, level])
+        if parent in prerequisites[code]:
+            raise ValueError(f"{family}: duplicate prerequisite {code}/{parent}")
+        prerequisites[code][parent] = level
 
-    layout = [[] for job in jobs]
-    by_id = {}
-    info = {}
-    for tier, slot, code, free, planner_id, extras in db.execute("""
-        SELECT tier, slot, code, free, planner_id, fields_json FROM tree_slots
-        LEFT JOIN tree_skill_extras USING(family, code) WHERE family=? ORDER BY tier, slot
+    slot_counts = [0 for job in jobs]
+    rules, placement = {}, {}
+    for tier, slot, code, free, save_id in db.execute("""
+        SELECT tier, slot, code, free, planner_id FROM tree_slots
+        WHERE family=? ORDER BY tier, slot
     """, (family,)):
-        if slot != len(layout[tier]) or (code is None) != (planner_id is None):
+        if slot != slot_counts[tier] or (code is None) != (save_id is None):
             raise ValueError(f"{family}: invalid planner slot {tier}/{slot}")
-        layout[tier].append(planner_id)
+        slot_counts[tier] += 1
         if code is None:
             continue
-        card = dict(cards[code], id=planner_id, job=tier, free=bool(free),
-                    prerequisites=prerequisites[code], effects=[], other=[])
-        if extras:
-            fields = json.loads(extras)
-            if (card.keys() & fields.keys()) - {"effects", "other"}:
-                raise ValueError(f"{family}/{code}: extras shadow a canonical field")
-            card.update(fields)
-        by_id[planner_id] = card
-        info[code] = details[code]
-    skills = [by_id[i] for i in range(len(by_id))]
-    return dict(id=family, slug=slug, name=name, route=route, official=official,
-                draftKey=draft_key, searchExample=example, jobs=jobs, skills=skills,
-                layout=layout, officialDetails=info)
+        if code in rules:
+            raise ValueError(f"{family}: duplicate skill {code}")
+        rules[code] = dict(jobId=jobs[tier]["jobId"], free=bool(free), prerequisites=prerequisites[code])
+        placement[code] = dict(slot=slot, saveIndex=save_id)
+    if sorted(item["saveIndex"] for item in placement.values()) != list(range(len(rules))):
+        raise ValueError(f"{family}: invalid save order")
+    for code, required in prerequisites.items():
+        if code not in rules or not required.keys() <= rules.keys():
+            raise ValueError(f"{family}: unresolved prerequisite {code}")
+    return dict(jobs=jobs, skills=rules), dict(id=family, placement=placement)
 
 
 def generate(db):
     if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("SQLite integrity check failed")
-    cards, details = skill_records(db)
-    outputs, families, visible = {}, [], set()
-    for row in db.execute("""
-        SELECT family, slug, name, route, official_url, draft_key, search_example
-        FROM planner_families ORDER BY ordinal
+    skills = skill_records(db)
+    outputs, careers, trees = masters(db), [], {}
+    outputs.update(rule_masters())
+    members = defaultdict(list)
+    for family, slug, official in db.execute("""
+        SELECT family, slug, official_url FROM planner_families ORDER BY ordinal
     """):
-        family = build_family(db, row, cards, details)
-        slug = family["slug"]
         if not re.fullmatch(r"[a-z_]+", slug):
             raise ValueError(f"Invalid family slug: {slug}")
-        outputs[f"jobs/{slug}.json"] = family
-        keys = ("id", "officialId", "name", "max", "kind", "job", "extra", "unavailable")
-        index = [{k: skill[k] for k in keys if k in skill} for skill in family["skills"]]
-        families.append(dict(id=family["id"], jobs=family["jobs"], skills=index))
-        visible.update(family["officialDetails"])
+        rules, layout = build_family(db, family)
+        outputs[f"data/jobs/{slug}.json"] = rules
+        trees[slug] = layout
+        route = [job_id for job_id, in db.execute(
+            "SELECT job_id FROM family_routes WHERE family=? ORDER BY ordinal", (family,))]
+        stages = [job["jobId"] for job in rules["jobs"]]
+        if not route or route[-1] != stages[-1] or [j for j in route if j in stages] != stages:
+            raise ValueError(f"{family}: inconsistent job route")
+        careers.append(dict(slug=slug, jobId=route[-1], routeIds=route[:-1], official=official))
+        for code in rules["skills"]:
+            members[code].append((slug, route[0]))
+    outputs["data/families.json"] = careers
 
     users = defaultdict(list)
-    for code, name in db.execute("SELECT code, user_name FROM catalog_users ORDER BY code, ordinal"):
-        users[code].append(name)
-    outside = []
-    for code, label in db.execute("SELECT code, label FROM catalog_skills ORDER BY ordinal"):
-        if code in visible or not users[code]:
-            raise ValueError(f"{code}: duplicate catalog entry or missing user")
-        card = dict(cards[code], users=users[code])
+    for code, user_id in db.execute("SELECT code, user_id FROM catalog_users ORDER BY code, ordinal"):
+        users[code].append(user_id)
+    outside = dict(db.execute("SELECT code, label FROM catalog_skills ORDER BY ordinal"))
+    if members.keys() & outside.keys() or (members.keys() | outside.keys()) != skills.keys():
+        raise ValueError("Skill coverage is incomplete or overlaps")
+
+    # One definition per official ID. A shared skill is stored once under its
+    # first family group in display order, irrespective of who can learn it.
+    groups = {}
+    for code, info in skills.items():
+        owners = members.get(code, [])
+        if not owners:
+            if not users[code]:
+                raise ValueError(f"{code}: missing user")
+            info["userIds"] = users[code]
+            group = "outside"
+        elif len(owners) == 1:
+            group = owners[0][0]
+        elif len(owners) == len(careers):
+            group = "shared/common"
+        else:
+            # Preserve the original file path for the official SWORDMAN identifier.
+            base = owners[0][1]
+            group = "shared/" + ("swordsman" if base == "SWORDMAN" else base.lower())
+        groups[code] = group
+        outputs.setdefault(f"data/skills/{group}.json", {})[code] = info
+
+    def summary(code):
+        info = skills[code]
+        card = dict(officialId=code, group=groups[code], name=info["name"], max=info["max"], typeId=info["typeId"])
+        if info.get("unavailable"):
+            card["unavailable"] = True
+        return card
+
+    # The DB list needs only a compact projection. Never copy skill descriptions or levels.
+    families = []
+    for slug, layout in trees.items():
+        rules = outputs[f"data/jobs/{slug}.json"]
+        cards = [dict(summary(code), id=pos["saveIndex"], jobId=rules["skills"][code]["jobId"])
+                 for code, pos in layout["placement"].items()]
+        families.append(dict(id=layout["id"], jobIds=[j["jobId"] for j in rules["jobs"]], skills=sorted(cards, key=lambda s: s["id"])))
+        # Project only what is needed to paint the initial tree. Details stay in data/skills.
+        for code, position in layout["placement"].items():
+            card = summary(code)
+            del card["officialId"]
+            position.update(card)
+            if "apTypeId" in skills[code]:
+                position["apTypeId"] = skills[code]["apTypeId"]
+        outputs[f"view-data/trees/{slug}.json"] = layout
+    other = []
+    for code, label in outside.items():
+        card = dict(summary(code), userIds=users[code])
         if label is not None:
             card["label"] = label
-        outside.append(card)
-        visible.add(code)
-    if visible != details.keys():
-        raise ValueError(f"Unclassified skills: {sorted(details.keys() - visible)}")
-    outputs["catalog/index.json"] = dict(families=families, outside=outside)
-    outputs["catalog/details.json"] = details
+        other.append(card)
+    outputs["view-data/catalog.json"] = dict(families=families, outside=other)
+    icons = dict(db.execute("SELECT code, image FROM skill_icons"))
+    if icons.keys() != skills.keys():
+        raise ValueError(f"Skill/icon mismatch: {sorted(icons.keys() ^ skills.keys())}")
+    if len({code.casefold() for code in icons}) != len(icons):
+        raise ValueError("Skill IDs would collide on case-insensitive filesystems")
+    for code, image in icons.items():
+        if not re.fullmatch(r"[A-Za-z0-9_]+", code) or not image.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError(f"Invalid skill icon: {code}")
+        outputs[f"images/skills/{code}.png"] = image
     return outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail if generated JSON differs")
+    parser.add_argument("--check", action="store_true", help="fail if generated JSON or icons differ")
     args = parser.parse_args()
     connection = sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)
     try:
@@ -146,19 +222,26 @@ def main():
     finally:
         connection.close()
     for name, obj in outputs.items():
-        path = DATA / name
-        content = (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+        path = SITE / name
+        content = obj if isinstance(obj, bytes) else (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
         if path.exists() and path.read_bytes() == content:
             continue
         if args.check:
             raise SystemExit(f"Regenerate {name}")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-    for path in (DATA / "jobs").glob("*.json"):
-        if path.relative_to(DATA).as_posix() not in outputs:
+    for folder, pattern in (("data/jobs", "*.json"), ("data/skills", "*.json"),
+                            ("view-data/trees", "*.json"), ("images/skills", "*.png")):
+        for path in (SITE / folder).rglob(pattern):
+            if path.relative_to(SITE).as_posix() not in outputs:
+                if args.check:
+                    raise SystemExit(f"Obsolete output: {path}")
+                path.unlink()
+    for name in ("data/catalog/index.json", "data/catalog/details.json"):
+        if (SITE / name).exists():
             if args.check:
-                raise SystemExit(f"Obsolete output: {path}")
-            path.unlink()
+                raise SystemExit(f"Obsolete output: {name}")
+            (SITE / name).unlink()
 
 
 if __name__ == "__main__":

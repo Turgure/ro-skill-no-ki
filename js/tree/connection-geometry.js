@@ -45,3 +45,74 @@ export function cardEdge(from, to) {
   const scale = 0.5 / Math.max(Math.abs(dx) / from.width, Math.abs(dy) / from.height);
   return { x: x + dx * scale, y: y + dy * scale };
 }
+
+// Reuse a lane only when its segments do not overlap.
+export function reserveLane(tracks, key, a, b) {
+  const start = Math.min(a, b);
+  const end = Math.max(a, b);
+  const lanes = tracks.get(key) ?? [];
+  tracks.set(key, lanes);
+  let lane = lanes.findIndex(segments => segments.every(([l, r]) => end + 2 < l || start > r + 2));
+  if (lane < 0) lane = lanes.push([]) - 1;
+  lanes[lane].push([start, end]);
+  return lane;
+}
+
+export function localDetour(from, to, gap, tracks) {
+  const x1 = from.left + from.width / 2;
+  const x2 = to.left + to.width / 2;
+  const right = x2 > x1;
+  const sameRow = Math.abs(from.top - to.top) < 1;
+  const points = [];
+  const add = (x, y) => points.push({ x, y });
+  function rowOffset(edge, a, b) {
+    const lane = reserveLane(tracks, "row" + Math.round(edge), a, b);
+    return 5 + 6 * lane / (lane + 2);
+  }
+  if (sameRow) {
+    const y = from.top - rowOffset(from.top, x1, x2);
+    add(x1, from.top);
+    add(x1, y);
+    add(x2, y);
+    add(x2, to.top);
+  } else {
+    const below = to.top > from.top;
+    const direction = below ? 1 : -1;
+    const start = below ? from.bottom : from.top;
+    const end = below ? to.top : to.bottom;
+    add(x1, start);
+    if (Math.abs(end - start) > 40) {
+      const middle = right ? from.right + gap / 2 : from.left - gap / 2;
+      const lane = reserveLane(tracks, "col" + Math.round(middle), start, end);
+      const spread = (lane % 2 ? 1 : -1) * Math.ceil(lane / 2);
+      const rail = middle + (gap / 2 - 2) * spread / (1 + Math.abs(spread));
+      const exit = start + direction * rowOffset(start, x1, rail);
+      const entry = end - direction * rowOffset(end, rail, x2);
+      add(x1, exit);
+      add(rail, exit);
+      add(rail, entry);
+      add(x2, entry);
+    } else if (Math.abs(x2 - x1) > 1) {
+      const elbow = start + direction * rowOffset(start, x1, x2);
+      add(x1, elbow);
+      add(x2, elbow);
+    }
+    add(x2, end);
+  }
+  return points;
+}
+
+export function crossEndpoint(card, viewport, area, outgoing) {
+  const viewportRect = viewport.getBoundingClientRect();
+  const rect = card.getBoundingClientRect();
+  const visibleLeft = Math.max(rect.left, viewportRect.left);
+  const visibleRight = Math.min(rect.right, viewportRect.right);
+  const visible = visibleRight > visibleLeft;
+  let x = (visibleLeft + visibleRight) / 2;
+  if (!visible) x = rect.right <= viewportRect.left ? viewportRect.left : viewportRect.right;
+  return {
+    x: x - area.left,
+    y: (outgoing ? rect.bottom : rect.top) - area.top,
+    visible, room: Math.max(0, (visibleRight - visibleLeft) / 2 - 2),
+  };
+}

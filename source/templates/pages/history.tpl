@@ -1,6 +1,16 @@
   <main class="frame release-history" id="history" aria-labelledby="history-title">
       <h2 id="history-title">更新履歴</h2>
       <details open>
+        <summary><strong>v1.4.1｜スキル調整</strong> <time datetime="2026-12-15">2026年12月15日</time></summary>
+        <ul>
+          <li><strong>シェイプシフト：ウェアウルフ／ウェアラプター</strong>　どちらの変身にも基本移動ディレイが10%減少する効果が加わりました。「速度増加」と重複します。</li>
+          <li><strong>アンシラ</strong>　アイテム「アンシラ」の効果持続時間が60秒から120秒に延長されました。「アンシラ」状態で作成すると、ブルージェムストーンを消費せずに「アンシラ」状態が解除されます。</li>
+          <li><strong>パイロクラスティック</strong>　武器の装備と装備の取り外しを制限する効果がなくなりました。</li>
+          <li><strong>新毒製造・新毒研究</strong>　アイテム名を「パイクレシア」から「パイレクシア」に更新しました。</li>
+          <li><strong>公式告知</strong>　<a href="https://ragnarokonline.gungho.jp/cms/news/428" target="_blank" rel="noopener noreferrer">12月15日パッチ内容について</a></li>
+        </ul>
+      </details>
+      <details>
         <summary><strong>v1.4｜「やり直す」の追加と共有用URLの変更</strong> <time datetime="2026-12-13">2026年12月13日</time></summary>
         <ul>
           <li><strong>やり直す</strong>　スキルツリーの「元に戻す」の隣に「やり直す」を追加しました。元に戻した操作を一つずつやり直せます。</li>

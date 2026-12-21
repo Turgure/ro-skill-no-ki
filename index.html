@@ -11,11 +11,11 @@
   <script src="./js/ui/theme.js?view=toolbar"></script>
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/navigation.css">
-  <link rel="stylesheet" href="./css/dialogs.css">
+  <link rel="stylesheet" href="./css/dialogs.css?view=url">
   <link rel="stylesheet" href="./css/feedback.css">
   <link rel="stylesheet" href="./css/home.css">
   <link rel="preload" href="./data/families.json" as="fetch" crossorigin>
-  <script src="./js/entry.js?view=modules" type="module"></script>
+  <script src="./js/entry.js?view=url" type="module"></script>
   <link rel="preload" href="./data/jobs.json" as="fetch" crossorigin>
 </head>
 <body>
@@ -80,16 +80,19 @@
   </header>
 
   <main class="frame chooser" id="chooser">
-    <section class="home-start" aria-labelledby="home-start-title">
-      <h2 id="home-start-title">職業別のスキル構成を試す</h2>
-      <div class="start-actions" id="start-actions">
-        <a href="#job-selection"><img src="./images/site/site-icon.png?v=skill-nodes" width="26" height="26" alt="">職業を選んで始める</a>
-        <button type="button" id="open-saves" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h6a2 2 0 0 1 2 2v1M3 18l2.4-7a1.5 1.5 0 0 1 1.4-1h13.7a1 1 0 0 1 .95 1.3l-2.2 6.4a2 2 0 0 1-1.9 1.3H5a2 2 0 0 1-2-1"/></svg><span>保存したスキル構成を開く</span></button>
-        <button type="button" id="open-code" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/></svg><span>URL・コードから読み込む</span></button>
+    <a id="resume" hidden>
+      <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20Z"/></svg>
+      <span>編集中の構成を再開</span>
+      <strong id="resume-name"></strong>
+    </a>
+    <div class="job-toolbar">
+      <h2 id="job-selection">職業選択</h2>
+      <div class="start-actions">
+        <button type="button" id="open-saves" hidden disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h6a2 2 0 0 1 2 2v1M3 18l2.4-7a1.5 1.5 0 0 1 1.4-1h13.7a1 1 0 0 1 .95 1.3l-2.2 6.4a2 2 0 0 1-1.9 1.3H5a2 2 0 0 1-2-1"/></svg><span>保存した構成<span id="slot-count"></span></span></button>
+        <button type="button" id="open-share" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg><span>共有URLを<wbr>読み込む</span></button>
 
       </div>
-    </section>
-    <h2 id="job-selection" tabindex="-1">職業選択</h2>
+    </div>
     <div class="career-groups">
       <section><h3>ソードマン系</h3><div class="career-list">
         <a class="career" href="pages/tree/knight.html">
@@ -202,9 +205,9 @@
     </div>
     <section class="home-saves" aria-labelledby="saved-title">
       <h2 id="saved-title">保存したスキル構成 <small id="saved-count"></small></h2>
-      <p id="saved-note"></p>
+      <p id="saved-note" role="status"></p>
+      <button id="saved-retry" type="button" hidden>保存枠を再読み込み</button>
       <ul id="saved-list"></ul>
-      <details id="saved-archive" hidden><summary>以前の職業別セーブ（保存枠に収まらなかった分）</summary><ul></ul></details>
     </section>
   </main>
 
@@ -248,32 +251,28 @@
       <button type="button" id="cancel-action">キャンセル</button>
     </div>
     <p id="save-status" role="status"></p>
+    <button type="button" hidden id="retry-slots">保存枠を再読み込み</button>
   </dialog>
-  <dialog id="code-dialog" aria-labelledby="code-title">
+  <dialog id="share-dialog" aria-labelledby="share-title">
     <div class="saves-heading">
-      <h2 id="code-title">スキル構成を読み込む</h2>
+      <h2 id="share-title">共有用URLから読み込む</h2>
       <form method="dialog"><button>閉じる</button></form>
     </div>
-    <div id="code-export" hidden>
+    <div id="share-export" hidden>
       <span class="field-caption" id="url-output-caption">共有用URL</span>
-      <div class="code-row">
+      <div class="share-row">
         <input type="text" id="url-output" aria-labelledby="url-output-caption" readonly spellcheck="false">
         <button type="button" id="url-copy">URLをコピー</button>
       </div>
-      <span class="field-caption" id="code-output-caption">復元用コード</span>
-      <div class="code-row">
-        <input type="text" id="code-output" aria-labelledby="code-output-caption" readonly spellcheck="false">
-        <button type="button" id="code-copy">コードをコピー</button>
-      </div>
     </div>
-    <form id="code-import">
-      <span class="field-caption" id="code-input-caption">URLまたはコードを貼り付け</span>
-      <div class="code-row">
-        <input type="text" id="code-input" aria-labelledby="code-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
+    <form id="share-import">
+      <span class="field-caption" id="share-input-caption">共有用URLを貼り付け</span>
+      <div class="share-row">
+        <input type="text" id="share-input" inputmode="url" aria-labelledby="share-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
         <button type="submit">読み込む</button>
       </div>
     </form>
-    <p id="code-status" role="status"></p>
+    <p id="share-status" role="status"></p>
   </dialog>
 </body>
 </html>

@@ -9,6 +9,14 @@
         </div>
         <p id="tree-loading" role="status" hidden>スキルツリーを読み込んでいます…</p>
         <p id="plan-error" role="alert"></p>
+        <div id="draft-conflict" hidden>
+          <div role="alert">
+            <strong>別のタブでスキル構成が保存されたため、このタブの自動保存を一時停止しました。</strong>
+            <div>両方残すには、先に「セーブ・ロード」でこのタブの構成を空き枠に保存してから、別のタブの構成を読み込んでください。</div>
+          </div>
+          <button id="draft-use-other" type="button">別のタブの構成を読み込む</button>
+          <button id="draft-use-current" type="button">このタブの構成で上書きする</button>
+        </div>
         <p id="no-results" class="no-results" hidden>該当するスキルがありません。</p>
         <div id="tree"><canvas id="cross-connections" class="connections" aria-hidden="true"></canvas></div>
       </section>

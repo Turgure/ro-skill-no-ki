@@ -1,4 +1,4 @@
-import { capacity, jobNames, listSlots, loadLink, writeSlot } from "./shared-slots.js?view=modules";
+import { capacity, ensureJobNames, jobNames, listSlots, loadLink, writeSlot } from "./shared-slots.js?view=modules";
 
 export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
   const dialog = document.querySelector("#saves-dialog");
@@ -11,6 +11,7 @@ export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
   const confirm = dialog.querySelector("#confirm-action");
   const cancel = dialog.querySelector("#cancel-action");
   const status = dialog.querySelector("#save-status");
+  const retry = dialog.querySelector("#retry-slots");
   let displayed = null;
   let pending = null;
   save.hidden = !family;
@@ -28,7 +29,7 @@ export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
   function refresh(preferred) {
     endConfirmation();
     try {
-      const records = listSlots().slice(0, capacity);
+      const records = listSlots();
       const options = records.map(({ n, record, raw }) => {
         const label = record ? jobNames.get(record.job) + "　" + (record.memo.trim().replace(/\s+/g, " ").slice(0, 48) || "メモなし")
           : raw === null ? "空き" : "読み込み不可";
@@ -39,7 +40,8 @@ export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
       displayed = records[slot.selectedIndex];
       const { record, raw } = displayed;
       memo.value = record?.memo ?? "";
-      slot.disabled = memo.disabled = save.disabled = false;
+      slot.disabled = false;
+      memo.disabled = save.disabled = false;
       load.disabled = !record;
       remove.disabled = raw === null;
       save.textContent = raw === null ? "セーブ" : "上書きセーブ";
@@ -52,7 +54,8 @@ export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
   }
 
   function selectedIsCurrent() {
-    if (listSlots()[slot.selectedIndex].raw === displayed.raw) return true;
+    const latest = listSlots()[slot.selectedIndex];
+    if (latest.raw === displayed.raw) return true;
     if (refresh(slot.value)) status.textContent = "この枠は別のタブで更新されました。内容を確認してください。";
     return false;
   }
@@ -88,11 +91,26 @@ export function setupSaveSlots({ family, readPlan, restorePlan } = {}) {
 
   const open = document.querySelector("#open-saves");
   open.disabled = false;
-  open.addEventListener("click", () => {
+  async function prepare() {
+    endConfirmation();
+    retry.hidden = true;
+    slot.disabled = memo.disabled = save.disabled = load.disabled = remove.disabled = true;
+    status.textContent = "保存枠を読み込んでいます…";
+    try {
+      await ensureJobNames();
+    } catch {
+      status.textContent = "保存枠の職業一覧を取得できませんでした。";
+      retry.hidden = false;
+      return;
+    }
     status.textContent = "";
-    refresh(slot.value);
+    if (refresh(slot.value)) slot.focus();
+    else retry.hidden = false;
+  }
+  retry.addEventListener("click", prepare);
+  open.addEventListener("click", () => {
     dialog.showModal();
-    slot.focus();
+    return prepare();
   });
   slot.addEventListener("change", () => {
     status.textContent = "";

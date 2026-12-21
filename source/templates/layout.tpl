@@ -11,7 +11,7 @@
   <script src="{{root}}js/ui/theme.js?view=toolbar"></script>
 {{styles}}
   <link rel="preload" href="{{root}}data/families.json" as="fetch" crossorigin>
-  <script src="{{root}}js/entry.js?view=modules" type="module"></script>
+  <script src="{{root}}js/entry.js?view=url" type="module"></script>
 {{preload}}</head>
 <body>
   <header class="masthead">

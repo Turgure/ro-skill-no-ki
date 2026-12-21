@@ -1,4 +1,4 @@
-import { loadCatalog, loadCatalogDetails, loadSkillDetails } from "../shared/skill-data.js";
+import { loadCatalog, loadSearchText, loadSkillDetails } from "../shared/skill-data.js";
 import { buildCatalog, normalize } from "./catalog-model.js?view=modules";
 import { element } from "../ui/ui-element.js";
 
@@ -33,23 +33,27 @@ function updateSuggestions() {
   suggestions.replaceChildren(...eligible.map(key => new Option(ownerName(key), ownerName(key))));
 }
 
+const notice = document.querySelector("#catalog-notice");
+document.querySelector("#retry-search").addEventListener("click", filter);
 let keywordIndex;
+let complete = false;
+
+function shortText({ skill, jobs }) {
+  return normalize([skill.name, skill.label, skill.officialId, ...Array.from(jobs, ownerName),
+    skill.officialId === "ECL_PEONYMAMY" ? "ピオニーマニー" : ""].join(" "));
+}
+
 function prepareKeywords() {
-  if (!keywordIndex) {
-    keywordIndex = loadCatalogDetails(entries.values()).then(officialDetails => {
-      for (const entry of entries.values()) {
-        const { skill, jobs } = entry;
-        const info = officialDetails[skill.officialId];
-        entry.text = normalize([skill.name, skill.label, skill.officialId, ...Array.from(jobs, ownerName),
-          info?.description, info?.effects, info?.officialText.requirements, info?.officialText.type,
-          skill.officialId === "ECL_PEONYMAMY" ? "ピオニーマニー" : ""].join(" "));
-      }
-    }).catch(error => {
-      keywordIndex = null;
-      throw error;
-    });
-  }
-  return keywordIndex;
+  return keywordIndex ??= loadSearchText().then(index => {
+    for (const id of entries.keys()) {
+      if (typeof index[id] !== "string") throw new Error("Incomplete search index");
+    }
+    for (const [id, entry] of entries) entry.details = normalize(index[id]);
+    complete = true;
+  }).catch(error => {
+    keywordIndex = null;
+    throw error;
+  });
 }
 
 function rowFor(entry) {
@@ -115,30 +119,39 @@ function appendPage() {
   count.textContent = results.length + "件" + (remaining ? "（" + shown + "件表示）" : "");
 }
 
-let revision = 0;
-async function filter() {
-  const current = ++revision;
-  const terms = normalize(query.value.trim()).split(/\s+/).filter(Boolean);
-  if (terms.length) {
-    count.textContent = "検索中…";
-    more.hidden = true;
-    try { await prepareKeywords(); }
-    catch {
-      if (revision === current) count.textContent = "説明文の検索データを読み込めませんでした。再入力してください。";
-      return;
-    }
-    if (revision !== current) return;
-  }
+function renderResults(terms) {
   const ownerKey = normalize(ownerInput.value.trim());
   const exact = eligible.filter(key => owners.get(key).key === ownerKey);
   const selected = new Set(exact.length ? exact : eligible.filter(key => owners.get(key).key.includes(ownerKey)));
-  results = orderedEntries.filter(({ skill, jobs, text }) =>
-    (!kindSelect.value || skill.typeId === kindSelect.value) &&
-    [...jobs].some(name => selected.has(name)) && terms.every(term => text.includes(term)));
+  results = orderedEntries.filter(entry => {
+    if (kindSelect.value && entry.skill.typeId !== kindSelect.value) return false;
+    if (![...entry.jobs].some(name => selected.has(name))) return false;
+    if (!terms.length) return true;
+    entry.text ??= shortText(entry);
+    return terms.every(term => entry.text.includes(term) || entry.details?.includes(term));
+  });
   shown = 0;
   list.replaceChildren();
   empty.hidden = results.length !== 0;
   appendPage();
+}
+
+let revision = 0;
+async function filter() {
+  const current = ++revision;
+  const terms = normalize(query.value.trim()).split(/\s+/).filter(Boolean);
+  notice.hidden = true;
+  renderResults(terms);
+  if (!terms.length || complete) return;
+  count.textContent += "（説明文を検索中…）";
+  try {
+    await prepareKeywords();
+    if (revision === current) renderResults(terms);
+  } catch {
+    if (revision !== current) return;
+    notice.hidden = false;
+    renderResults(terms);
+  }
 }
 
 groupSelect.addEventListener("change", () => {

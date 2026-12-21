@@ -67,6 +67,10 @@ export async function loadSkillDetails(skill) {
   return info;
 }
 
+export function loadSearchText() {
+  return readJSON("view-data/search.json");
+}
+
 export async function loadCatalogDetails(entries) {
   const names = new Set(Array.from(entries, entry => entry.skill.group));
   return Object.assign({}, ...await Promise.all(Array.from(names, loadGroup)));

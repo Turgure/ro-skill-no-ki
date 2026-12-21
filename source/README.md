@@ -1,13 +1,45 @@
-# スキルデータ
+# すきるの樹のデータ構成と開発手順
 
-`ro-skills.sqlite3` が編集用の原本です。職業・スキル情報は `data/`、サイト固有の配置や表示用索引は `view-data/` に生成します。スキルアイコンは `skill_icons` から `images/skills/<公式スキルID>.png` に出力します。生成済みのJSONやスキルアイコンを直接編集すると、次回の生成時に上書きされます。
+以下のパスとコマンドは、GitHubで公開しているリポジトリのルートを基準にしています。スキル情報の原本は `source/ro-skills.sqlite3` です。生成したJSON・PNG・HTMLは再生成時に上書きされます。
 
-## 更新手順
+## 変更するファイルを選ぶ
 
-1. SQLiteで `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。
-2. リポジトリのルートで `python3 -B scripts/export-skills.py` を実行します。標準ライブラリだけを使います。
-3. `node scripts/render-pages.mjs` で職業別ページとメニューを生成します。
-4. `node scripts/render-pages.mjs --check` と `python3 -B scripts/export-skills.py --check` で配信ファイルとの一致を確認し、SQLite、生成したJSON・PNG・HTMLを同じ変更としてコミットします。
+| 変更したい内容 | 編集する場所 | 反映先 |
+| --- | --- | --- |
+| 職業、スキル、習得条件、配置、アイコン | `source/ro-skills.sqlite3` | `data/`、`view-data/`、`images/skills/` |
+| 共通レイアウト・ページ本文・共通部品 | `source/templates/` | `index.html`、`pages/` |
+| 職業画像の割り当て | `source/config/job-portraits.json` | 職業選択画面 |
+| 表示や操作、スキル計算 | `css/`、`js/` | 各画面から直接読み込み |
+| 自動テスト | `tests/` | `scripts/test-site.mjs` で実行 |
+
+## 動作を確認する
+
+Node.js 24 と Python 3 を使います。追加パッケージは不要です。公開版のファイルを取得したら、次のコマンドで生成物と原本の一致を確認し、自動テストを実行できます。
+
+```sh
+python3 -B scripts/export-skills.py --check
+node scripts/render-pages.mjs --check
+node scripts/test-site.mjs . production
+```
+
+自動テストでは、スキルの前提条件とポイント計算、共有用URLの読み戻し、保存の競合、通信障害時の表示などを確認します。サンプルデータとメモリ上の保存領域を使い、外部サービスへの送信は行いません。失敗・スキップ・必須ファイルの欠落があれば終了コードは非ゼロになります。
+
+開発用の配信ファイルだけを検証する場合は、そのルートで `node scripts/test-site.mjs . development` を実行します。データや画面を再生成する場合は、原本と生成スクリプトを含むリポジトリを使ってください。
+
+## データや画面を更新する
+
+SQLiteを編集するときは、接続時に `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。編集後は、データとアイコン、HTMLの順に再生成します。
+
+```sh
+python3 -B scripts/export-skills.py
+node scripts/render-pages.mjs
+```
+
+「動作を確認する」の3コマンドを再実行します。差分を確認し、変更した原本と生成物を一緒にコミットします。
+
+**保存データと共有用URLの互換性**　スキルを移動しても、職業系統ごとの `tree_slots.planner_id` は維持してください。新しいスキルには末尾の番号を割り当てます。画面上の位置と保存用の番号は別々に管理します。
+
+## SQLiteのテーブル
 
 | テーブル | 内容 |
 | --- | --- |
@@ -21,8 +53,6 @@
 | `tree_jobs`・`tree_slots`・`tree_prerequisites` | 系統別のJobLv、ツリー上の配置、親スキルと必要Lv |
 | `planner_families`・`tree_skill_extras` | プランナーの職業設定、個別の補足データ |
 | `catalog_skills`・`catalog_users` | ツリー外スキルの表示順、表示名、使用者分類 |
-
-既存のスキルを移動するときは、ツリーの位置とは独立した `tree_slots.planner_id` を維持してください。保存データと共有コードはこのIDを使うため、新規スキルは末尾に追加し、既存のIDを振り直さないでください。
 
 ## ゲームデータと参照方法
 
@@ -70,17 +100,15 @@
 
 `view-data/trees/<slug>.json` はツリー配置（slot）と保存・共有用の番号（saveIndex）、`view-data/catalog.json` はスキルDB用の一覧と表示順を持ちます。どちらにも初期表示に必要な名前や最大Lv、詳細データの参照先（group）を含めます。
 
-ツリーの初期表示では職業別の習得条件と配置を読み込みます。詳細表示時には `data/skills/<group>.json` を読み込み、同一ページ内で再利用します。スキルDBのキーワード検索では説明文も対象になるため、全グループを読み込みます。
+ツリーの初期表示では職業別の習得条件と配置を読み込みます。詳細表示時には `data/skills/<group>.json` を読み込み、同一ページ内で再利用します。スキルDBのキーワード検索では初回に説明文などの検索用索引 `view-data/search.json` を読み込みます。取得できない間も名前・ID・使用者で検索でき、画面から再試行できます。
 
-## 画面の生成
+## 画面の構成
 
 共通レイアウトは `source/templates/layout.tpl`、各画面の本文は `source/templates/pages/`、共通部品は `source/templates/partials/` にあります。職業画像の対応表は `source/config/job-portraits.json` です。
 
-`css/` は機能別に分け、`scripts/render-pages.mjs` でページごとに必要なスタイルを指定します。`js/entry.js` は各画面の起動、`js/shared/` はデータ取得とパス解決、`js/ui/` は共通の画面操作を担当します。ツリーの編集履歴・自動保存・描画は `js/tree/` で管理します。
+`css/` は機能別に分け、`scripts/render-pages.mjs` でページごとに必要なスタイルを指定します。`js/entry.js` は各画面の起動、`js/shared/` はデータ取得とパス解決、`js/ui/` は共通の画面操作を担当します。ツリーの編集履歴・自動保存・描画は `js/tree/`、保存枠は `js/storage/`、共有用URLは `js/sharing/`、スキルDBの検索は `js/catalog/` で管理します。
 
-職業一覧、テンプレート、職業画像の対応表を変更したら、JSON出力後に `node scripts/render-pages.mjs` を実行します。TOPの `index.html` と `pages/` 配下のHTMLをまとめて生成します。`node scripts/render-pages.mjs --check` で出力を検証できます。
-
-## 移行時の照合
+## 参考　SQLiteへの移行時に確認した内容
 
 旧JSとSQLiteには同じ1,418件があり、ツリー内の公式IDが1,242件、ツリー外が176件でした。追加57件のIDは元の未登録スキル一覧とも照合しました。名称・最大Lv・系列・説明・効果詳細・習得条件・レベル別数値は全件一致しました。
 

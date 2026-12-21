@@ -199,6 +199,13 @@ def generate(db):
             card["label"] = label
         other.append(card)
     outputs["view-data/catalog.json"] = dict(families=families, outside=other)
+    # Search needs the text only. Fetch level tables and recipes on demand.
+    outputs["view-data/search.json"] = {
+        code: " ".join(value or "" for value in (
+            info["description"], info["effects"], info["officialText"]["requirements"],
+            info["officialText"]["type"]))
+        for code, info in skills.items()
+    }
     icons = dict(db.execute("SELECT code, image FROM skill_icons"))
     if icons.keys() != skills.keys():
         raise ValueError(f"Skill/icon mismatch: {sorted(icons.keys() ^ skills.keys())}")

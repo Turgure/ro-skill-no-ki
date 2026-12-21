@@ -1,14 +1,14 @@
-import { linkBuild, setupPlanCodes } from "../sharing/plan-sharing.js?view=modules";
+import { linkBuild, setupPlanSharing } from "../sharing/plan-sharing.js?view=url";
 import { element } from "../ui/ui-element.js";
 import { loadFamily } from "../shared/skill-data.js";
 import { setupConnections } from "./connections.js";
 import { createSkillCard, updateSkillCard } from "./skill-card.js";
 import { createSkillPreview } from "./skill-preview.js";
-import { loadDraft, writeDraft } from "./draft.js";
+import { openDraft } from "./draft.js";
 import { createEditHistory } from "./edit-history.js";
 import { createPlanner } from "./plan.js?view=modules";
 import { setupSaveSlots } from "../storage/save-slots.js?view=modules";
-import { listSlots } from "../storage/shared-slots.js?view=modules";
+import { ensureJobNames, listSlots } from "../storage/shared-slots.js?view=modules";
 
 const family = await loadFamily(document.documentElement.dataset.job);
 const { skills, jobs } = family;
@@ -28,13 +28,17 @@ const resetButton = document.querySelector("#reset");
 const cardById = [];
 const jobViews = [];
 const edits = createEditHistory();
+const drafts = openDraft(family.id, family.slug);
+const conflict = document.querySelector("#draft-conflict");
 const incoming = linkBuild(location.hash);
 const sharedPlan = decodePlan(incoming);
-let { levels, jobLimits } = sharedPlan ?? loadDraft(family.id, decodePlan) ?? { levels: emptyPlan(), jobLimits: jobs.map(job => job.limit) };
+let { levels, jobLimits } = sharedPlan ?? decodePlan(drafts.initial) ?? { levels: emptyPlan(), jobLimits: jobs.map(job => job.limit) };
 let selected = null;
 let hovered = null;
 const readLevel = id => levels[id];
 const readPlan = () => encodePlan(levels, jobLimits);
+// A reset keeps the chosen JobLv. Restoring that exact state is not a new edit.
+let uneditedBuild = sharedPlan ? readPlan() : null;
 const preview = createSkillPreview({
   skills, jobs, cardById, readLevel, onChange: updateRelations, onJump: goToRequirement,
 });
@@ -46,16 +50,45 @@ function hoverSkill(id, inside) {
   updateRelations();
 }
 
-function saveDraft() {
-  if (!writeDraft(family.id, readPlan())) {
-    planError.textContent = "ブラウザへの保存に失敗しました。";
+let navigation = 0;
+function clearLink() {
+  ++navigation;
+  if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+}
+
+function saveDraft(overwrite = false) {
+  clearLink();
+  planError.textContent = "";
+  function failed() {
+    planError.textContent = "スキル構成を自動保存できませんでした。「共有・読み込み」から共有用URLをコピーしてください。";
+  }
+  function finish(state) {
+    if (state === "superseded") return;
+    conflict.hidden = state !== "conflict";
+  }
+  try {
+    const build = readPlan();
+    const result = drafts.save(build, overwrite, { editing: build !== uneditedBuild });
+    if (typeof result === "string") finish(result);
+    else result.then(finish, failed);
+  } catch { failed(); }
+}
+
+document.querySelector("#draft-use-current").addEventListener("click", () => saveDraft(true));
+document.querySelector("#draft-use-other").addEventListener("click", () => {
+  let plan;
+  try { plan = drafts.acceptOther(decodePlan); } catch { /* Keep local edits. */ }
+  if (!plan) {
+    planError.textContent = "別のタブで保存されたスキル構成を読み込めませんでした。";
     return;
   }
+  clearLink();
+  if (planDiffers(plan)) recordEdit();
+  ({ levels, jobLimits } = plan);
+  conflict.hidden = true;
   planError.textContent = "";
-  if (linkBuild(location.hash) !== null) {
-    history.replaceState(history.state, "", location.pathname + location.search);
-  }
-}
+  update();
+});
 
 for (const [id, job] of jobs.entries()) {
   const group = document.createElement("section");
@@ -229,6 +262,7 @@ redoButton.addEventListener("click", () => moveThroughHistory(edits.redo));
 resetButton.addEventListener("click", () => {
   recordEdit();
   levels = emptyPlan();
+  uneditedBuild = readPlan();
   saveDraft();
   update();
 });
@@ -243,6 +277,7 @@ function restoreSavedPlan(build) {
   if (!plan) return false;
   if (planDiffers(plan)) recordEdit();
   ({ levels, jobLimits } = plan);
+  uneditedBuild = readPlan();
   saveDraft();
   update();
   return true;
@@ -254,43 +289,46 @@ setupSaveSlots({
   restorePlan: restoreSavedPlan,
 });
 
-setupPlanCodes({
+setupPlanSharing({
   job: family.slug,
   readPlan,
   restorePlan: restoreSavedPlan,
 });
 
-function showBuildError(valid) {
-  planError.textContent = valid ? "" : "この共有用URLは読み込めませんでした。";
-}
-
-window.addEventListener("hashchange", () => {
-  if (location.hash.startsWith("#slot=")) return loadSlot();
-  const incomingBuild = linkBuild(location.hash);
-  if (incomingBuild === null) return;
-  const plan = decodePlan(incomingBuild);
-  if (plan && planDiffers(plan)) {
+async function readLocation(initial = false) {
+  const request = ++navigation;
+  const hash = location.hash;
+  planError.textContent = "";
+  if (!hash) return;
+  if (hash.startsWith("#slot=")) {
+    const number = /^#slot=[1-9][0-9]*$/.test(hash) ? Number(hash.slice(6)) : NaN;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    try {
+      await ensureJobNames();
+      if (navigation !== request || location.hash) return;
+      const record = listSlots().find(item => item.n === number)?.record;
+      if (record?.job !== family.slug || !restoreSavedPlan(record.build)) {
+        planError.textContent = "この保存枠のスキル構成を読み込めませんでした。";
+      }
+    } catch {
+      if (navigation === request) planError.textContent = "保存枠を読み込めませんでした。セーブ・ロードから再試行してください。";
+    }
+    return;
+  }
+  const plan = initial ? sharedPlan : decodePlan(linkBuild(hash));
+  if (!plan) {
+    const shown = initial ? (decodePlan(drafts.initial) ? "自動保存されたスキル構成" : "未設定の構成") : "変更前の構成";
+    planError.textContent = "この共有用URLを復元できませんでした。" + shown + "を表示しています。";
+    return;
+  }
+  if (planDiffers(plan)) {
     recordEdit();
     ({ levels, jobLimits } = plan);
+    uneditedBuild = readPlan();
     update();
   }
-  showBuildError(plan !== null);
-});
-
-update();
-if (incoming !== null) showBuildError(sharedPlan !== null);
-
-if (location.hash.startsWith("#slot=")) loadSlot();
-
-function loadSlot() {
-  const number = Number(location.hash.slice("#slot=".length));
-  history.replaceState(history.state, "", location.pathname);
-  try {
-    const record = listSlots().find(item => item.n === number)?.record;
-    if (record?.job !== family.slug || !restoreSavedPlan(record.build)) {
-      planError.textContent = "この保存枠のスキル構成を読み込めませんでした。";
-    }
-  } catch {
-    planError.textContent = "ブラウザの保存領域を開けませんでした。";
-  }
 }
+
+window.addEventListener("hashchange", () => readLocation());
+update();
+readLocation(true);

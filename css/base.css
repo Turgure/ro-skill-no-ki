@@ -58,3 +58,15 @@ input::placeholder { color: #a3b6b8; font-size: .86rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+:is(#catalog-notice, #draft-conflict) button,
+button:is(#saved-retry, #retry-slots) {
+  border: 1px solid var(--aqua); border-radius: .45rem; padding: .32rem .65rem;
+  background: var(--surface); color: var(--aqua); font-size: .875rem;
+}
+#catalog-notice, #draft-conflict {
+  border: 1px solid var(--amber); border-radius: .5rem; background: var(--surface);
+  color: var(--text); padding: .55rem .75rem; font-size: .875rem;
+}
+#draft-conflict { position: sticky; top: .25rem; z-index: 4; }
+#draft-conflict button { margin: .25rem .25rem 0 0; }

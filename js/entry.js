@@ -8,7 +8,7 @@ const page = document.documentElement.dataset.page;
 if (page === "tree") {
   const loading = document.querySelector("#tree-loading");
   const noticeTimer = setTimeout(() => { loading.hidden = false; }, 250);
-  import("./tree/app.js?view=modules")
+  import("./tree/app.js?view=url")
     .catch(() => {
       document.querySelector("#plan-error").textContent = "スキルツリーを読み込めませんでした。ページを再読み込みしてください。";
     })
@@ -18,9 +18,10 @@ if (page === "tree") {
       document.querySelector(".site-layout").setAttribute("aria-busy", "false");
     });
 } else {
-  import("./sharing/plan-sharing.js?view=modules").then(module => module.setupPlanCodes());
+  import("./sharing/plan-sharing.js?view=url").then(module => module.setupPlanSharing());
   import("./storage/save-slots.js?view=modules").then(module => module.setupSaveSlots());
   if (page === "home") {
+    import("./ui/home-resume.js").then(module => module.setupResume());
     import("./storage/shared-slots.js?view=modules").then(module => module.showHomeSlots());
   }
   if (page === "skills") {

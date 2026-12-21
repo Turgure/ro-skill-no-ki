@@ -1,9 +1,7 @@
 import { packBuild, unpackBuild } from "../sharing/build-codec.js?view=job-limits";
 
 // The planner adapter orders skills by their permanent save index.
-const legacyLengths = { knight: 57, imperialguard: 71, druid: 77 };
-
-export function createPlanner({ id, skills, jobs }) {
+export function createPlanner({ skills, jobs }) {
   if (skills.some((skill, index) => skill.id !== index)) {
     throw new Error("スキルIDの並び順を確認してください。");
   }
@@ -86,32 +84,11 @@ export function createPlanner({ id, skills, jobs }) {
     return packBuild(levels, jobLimits, defaultLimits, skills);
   }
 
-  function decodeLegacy(value) {
-    const match = /^(?:1-|2-(\d{2})-)([0-9a]+)$/.exec(value);
-    if (!match || match[2].length !== legacyLengths[id]) return null;
-    const levels = emptyPlan();
-    for (const [code, digit] of Array.from(match[2]).entries()) {
-      if (digit === "0") continue;
-      const skill = skills[code];
-      if (!skill) return null;
-      levels[skill.id] = parseInt(digit, 36);
-    }
-    const jobLimits = [...defaultLimits];
-    if (match[1]) jobLimits[0] = Number(match[1]);
-    return { levels, jobLimits };
-  }
-
   function decodePlan(value) {
-    if (typeof value !== "string") return null;
-    const plan = value.startsWith("3-")
-      ? unpackBuild(value.slice(2), emptyPlan(), skills, defaultLimits)
-      : decodeLegacy(value);
+    if (typeof value !== "string" || !value.startsWith("3-")) return null;
+    const plan = unpackBuild(value.slice(2), emptyPlan(), skills, defaultLimits);
     if (!plan) return null;
     const { levels, jobLimits } = plan;
-    // Older Taekwon builds could set the second job cap to 40–49.
-    if ((id === "star" || id === "linker") && jobLimits[1] >= 40 && jobLimits[1] < 50) {
-      jobLimits[1] = 50;
-    }
     if (jobs.some((job, i) => jobLimits[i] < (job.minLimit ?? job.limit) || jobLimits[i] > job.limit)) return null;
     if (skills.some(skill => levels[skill.id] > (skill.unavailable ? 0 : skill.max) ||
         (levels[skill.id] > 0 && unmetRequirements(levels, skill).length > 0))) return null;

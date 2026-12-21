@@ -8,6 +8,7 @@
       <label>系列<select id="catalog-kind"><option value="">すべて</option><option value="ACTIVE">アクティブ</option><option value="PASSIVE">パッシブ</option></select></label>
       <span id="catalog-count" role="status">読み込み中…</span>
     </div>
+    <p id="catalog-notice" role="status" hidden>説明文の検索を利用できません。名称・ID・使用者で絞り込んでいます。 <button type="button" id="retry-search">再試行</button></p>
     <div id="catalog-list"></div>
     <button type="button" id="catalog-more" hidden>さらに表示</button>
     <p id="catalog-empty" hidden>該当するスキルがありません。</p>

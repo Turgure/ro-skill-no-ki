@@ -1,0 +1,46 @@
+name: Verify release
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    # The initial workflow-only PR targets a release without a bundled test runner.
+    paths-ignore: ['.github/workflows/verify-release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify release candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed merge
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify production files and run the full suite
+        env:
+          APP_ENV: production
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'base=%s head=%s merge=%s tree=%s\n' "$BASE_SHA" "$HEAD_SHA" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})"
+          node -e "if (process.versions.node.split('.')[0] !== '24') process.exit(1)"
+          python3 -B scripts/export-skills.py --check
+          node scripts/render-pages.mjs --check
+          node scripts/test-site.mjs . production
+          git diff --exit-code --quiet HEAD --

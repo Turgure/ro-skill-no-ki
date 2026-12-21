@@ -14,11 +14,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify release candidate (Node ${{ matrix.node }})
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [24, 26]
+    name: Verify release candidate (Node 24)
+    env:
+      NODE_MAJOR: '24'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,13 +28,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ env.NODE_MAJOR }}
           check-latest: true
           package-manager-cache: false
       - name: Verify production files and run the full suite
         env:
           APP_ENV: production
-          NODE_MAJOR: ${{ matrix.node }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash

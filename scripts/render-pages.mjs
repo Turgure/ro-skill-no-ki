@@ -44,7 +44,7 @@ const pageStyles = {
 
 function stylesheets(page, root) {
   const styles = ["base", "navigation", "dialogs", "feedback", ...(pageStyles[page] ?? [])];
-  return styles.map(name => `  <link rel="stylesheet" href="${root}css/${name}.css">`).join("\n");
+  return styles.map(name => `  <link rel="stylesheet" href="${root}css/${name}.css${name === "dialogs" ? "?view=url" : ""}">`).join("\n");
 }
 
 function careerCards(groups) {
@@ -90,8 +90,12 @@ export function renderPages(output, environment, check = false, extraFooter = ()
     const root = path.includes("/") ? "../".repeat(path.split("/").length - 1) : "./";
     const home = page === "home";
     const shortcuts = render("partials/shortcuts", {
-      saveLabel: home ? "保存したスキル構成を開く" : "セーブ・ロード",
-      codeLabel: home ? "URL・コードから読み込む" : "共有・読み込み",
+      saveVisibility: home ? " hidden" : "",
+      saveLabel: home ? '保存した構成<span id="slot-count"></span>' : "セーブ・ロード",
+      shareLabel: home ? "共有URLを<wbr>読み込む" : page === "tree" ? "共有・読み込み" : "URLから読み込む",
+      shareIcon: home
+        ? '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/>'
+        : '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/>',
     });
     const data = ["data/jobs.json"];
     if (job) {

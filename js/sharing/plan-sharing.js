@@ -6,12 +6,9 @@ export function linkBuild(hash) {
 }
 
 export function readShareText(text) {
-  const value = text.trim();
-  const code = /^([a-z_]+):(3-[A-Za-z0-9_-]+)$/.exec(value);
-  if (code) return { job: code[1], build: code[2] };
   let url;
   try {
-    url = new URL(value);
+    url = new URL(text.trim());
   } catch {
     return null;
   }
@@ -21,46 +18,41 @@ export function readShareText(text) {
   return job && build ? { job, build } : null;
 }
 
-export function setupPlanCodes(current) {
-  const dialog = document.querySelector("#code-dialog");
-  const open = document.querySelector("#open-code");
-  const output = document.querySelector("#code-output");
-  const urlOutput = document.querySelector("#url-output");
-  const input = document.querySelector("#code-input");
-  const status = document.querySelector("#code-status");
-  document.querySelector("#code-export").hidden = !current;
+export function setupPlanSharing(current) {
+  const dialog = document.querySelector("#share-dialog");
+  const open = document.querySelector("#open-share");
+  const output = document.querySelector("#url-output");
+  const copy = document.querySelector("#url-copy");
+  const input = document.querySelector("#share-input");
+  const status = document.querySelector("#share-status");
+  document.querySelector("#share-export").hidden = !current;
   if (current) {
-    document.querySelector("#code-title").textContent = "スキル構成の共有・読み込み";
+    document.querySelector("#share-title").textContent = "スキル構成の共有・読み込み";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = "共有用URLをコピーしました。";
+      } catch {
+        output.focus();
+        output.select();
+        status.textContent = "選択した共有用URLをコピーしてください。";
+      }
+    });
   }
   open.disabled = false;
   open.addEventListener("click", () => {
     if (current) {
-      const build = current.readPlan();
-      output.value = current.job + ":" + build;
       const url = treeURL(current.job);
-      url.hash = build.replace(/^3-/, "");
-      urlOutput.value = url.href;
+      url.hash = current.readPlan().replace(/^3-/, "");
+      output.value = url.href;
     }
     input.value = "";
     status.textContent = "";
     dialog.showModal();
-    (current ? document.querySelector("#url-copy") : input).focus();
+    (current ? copy : input).focus();
   });
-  function enableCopy(button, field, label) {
-    button.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(field.value);
-        status.textContent = label + "をコピーしました。";
-      } catch {
-        field.focus();
-        field.select();
-        status.textContent = "選択した" + label + "をコピーしてください。";
-      }
-    });
-  }
-  enableCopy(document.querySelector("#url-copy"), urlOutput, "URL");
-  enableCopy(document.querySelector("#code-copy"), output, "コード");
-  document.querySelector("#code-import").addEventListener("submit", async event => {
+  input.addEventListener("input", () => { status.textContent = ""; });
+  document.querySelector("#share-import").addEventListener("submit", async event => {
     event.preventDefault();
     const submittedText = input.value.trim();
     const parsed = readShareText(submittedText);
@@ -85,7 +77,7 @@ export function setupPlanCodes(current) {
         return;
       }
     }
-    status.textContent = "読み込めませんでした。貼り付けたURLまたはコードを確認してください。";
+    status.textContent = "読み込めませんでした。貼り付けた共有用URLを確認してください。";
     input.focus();
   });
 }

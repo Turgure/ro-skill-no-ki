@@ -1,19 +1,22 @@
   <main class="frame chooser" id="chooser">
-    <section class="home-start" aria-labelledby="home-start-title">
-      <h2 id="home-start-title">職業別のスキル構成を試す</h2>
-      <div class="start-actions" id="start-actions">
-        <a href="#job-selection"><img src="./images/site/site-icon.png?v=skill-nodes" width="26" height="26" alt="">職業を選んで始める</a>
+    <a id="resume" hidden>
+      <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4a1 1 0 0 1 1.5-.86l13 8a1 1 0 0 1 0 1.72l-13 8A1 1 0 0 1 6 20Z"/></svg>
+      <span>編集中の構成を再開</span>
+      <strong id="resume-name"></strong>
+    </a>
+    <div class="job-toolbar">
+      <h2 id="job-selection">職業選択</h2>
+      <div class="start-actions">
 {{shortcuts}}
       </div>
-    </section>
-    <h2 id="job-selection" tabindex="-1">職業選択</h2>
+    </div>
     <div class="career-groups">
 {{careers}}
     </div>
     <section class="home-saves" aria-labelledby="saved-title">
       <h2 id="saved-title">保存したスキル構成 <small id="saved-count"></small></h2>
-      <p id="saved-note"></p>
+      <p id="saved-note" role="status"></p>
+      <button id="saved-retry" type="button" hidden>保存枠を再読み込み</button>
       <ul id="saved-list"></ul>
-      <details id="saved-archive" hidden><summary>以前の職業別セーブ（保存枠に収まらなかった分）</summary><ul></ul></details>
     </section>
   </main>

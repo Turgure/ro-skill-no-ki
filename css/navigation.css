@@ -31,10 +31,12 @@ h1 span { display: inline-block; margin-inline-start: .6em; color: #d2e1df; font
   display: block; width: 1.15rem; height: 2px; background: currentColor;
   box-shadow: 0 -6px currentColor, 0 6px currentColor;
 }
+:root:has(#family-nav:not([hidden])) { overflow: hidden; overscroll-behavior: none; }
+:root:has(#family-nav:not([hidden])) body > :is(main, footer) { touch-action: pinch-zoom; }
 .families {
   position: absolute; z-index: 6; inset-inline-start: 0; top: calc(100% + .25rem);
   width: min(20rem, calc(100vw - 1.25rem)); padding: .45rem;
-  max-height: calc(100dvh - 4rem); overflow-y: auto;
+  max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--line); border-radius: .65rem; background: var(--surface);
   box-shadow: 0 .4rem 1.25rem #030b1070;
 }

@@ -1,0 +1,69 @@
+name: Verify release
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify release candidate (Node 24)
+    env:
+      NODE_MAJOR: '24'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_MAJOR }}
+          check-latest: true
+          package-manager-cache: false
+      - name: Verify production files and run the full suite
+        env:
+          APP_ENV: production
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          printf 'base=%s head=%s merge=%s tree=%s\n' "$BASE_SHA" "$HEAD_SHA" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})"
+          node --version
+          node -e "if (process.versions.node.split('.')[0] !== process.env.NODE_MAJOR) process.exit(1)"
+          python3 -B scripts/export-skills.py --check
+          node scripts/render-pages.mjs --check
+          # Only a ci/* configuration PR before the first test suite may use the smoke check.
+          if [[ "$GITHUB_HEAD_REF" == ci/* && ! -e scripts/test-site.mjs ]] &&
+             [[ -z "$(git ls-tree "$BASE_SHA" -- scripts/test-site.mjs)" ]] &&
+             git diff --quiet "$BASE_SHA" HEAD -- . ':(exclude).github/workflows/verify-release.yml' ':(exclude).github/dependabot.yml'; then
+            echo 'Configuration-only PR before the first bundled suite. Checking all production pages.'
+            node <<'JS'
+          const assert = require('node:assert/strict');
+          const { readFileSync } = require('node:fs');
+          const families = JSON.parse(readFileSync('data/families.json', 'utf8'));
+          assert.ok(families.length >= 21);
+          for (const file of ['index.html', 'pages/skills.html', 'pages/history.html',
+                              ...families.map(f => 'pages/tree/' + f.slug + '.html')]) {
+            assert.match(readFileSync(file, 'utf8'), /<html [^>]*data-environment="production"/, file);
+          }
+          console.log('Checked', families.length, 'job families');
+          JS
+          else
+            node scripts/test-site.mjs . production
+          fi
+          git diff --exit-code --quiet HEAD --

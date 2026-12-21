@@ -11,11 +11,11 @@
   <script src="../js/ui/theme.js?view=toolbar"></script>
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/navigation.css">
-  <link rel="stylesheet" href="../css/dialogs.css">
+  <link rel="stylesheet" href="../css/dialogs.css?view=url">
   <link rel="stylesheet" href="../css/feedback.css">
   <link rel="stylesheet" href="../css/history.css">
   <link rel="preload" href="../data/families.json" as="fetch" crossorigin>
-  <script src="../js/entry.js?view=modules" type="module"></script>
+  <script src="../js/entry.js?view=url" type="module"></script>
   <link rel="preload" href="../data/jobs.json" as="fetch" crossorigin>
 </head>
 <body>
@@ -77,7 +77,7 @@
       </div>
       <div class="planner-controls">
         <button type="button" id="open-saves" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h6a2 2 0 0 1 2 2v1M3 18l2.4-7a1.5 1.5 0 0 1 1.4-1h13.7a1 1 0 0 1 .95 1.3l-2.2 6.4a2 2 0 0 1-1.9 1.3H5a2 2 0 0 1-2-1"/></svg><span>セーブ・ロード</span></button>
-        <button type="button" id="open-code" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/></svg><span>共有・読み込み</span></button>
+        <button type="button" id="open-share" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/></svg><span>URLから読み込む</span></button>
       </div>
       <button type="button" id="theme-toggle" title="ライトに切り替える" aria-label="ライトに切り替える"><svg class="tool-icon sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="tool-icon moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A8.8 8.8 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></svg></button>
     </div>
@@ -86,6 +86,20 @@
   <main class="frame release-history" id="history" aria-labelledby="history-title">
       <h2 id="history-title">更新履歴</h2>
       <details open>
+        <summary><strong>v1.5｜自動保存・共有用URL・スキルDB検索の改善</strong> <time datetime="2026-12-21">2026年12月21日</time></summary>
+        <ul>
+          <li><strong>職業選択</strong>　「編集中の構成を再開」から、最後に編集した職業の続きを開けます。セーブやリセットをしたときや、保存済みの構成に戻したときは、このボタンが消えます。セーブした構成は「保存した構成」から開けます。</li>
+          <li><strong>メニュー</strong>　スマホでメニューをスクロールしたときに、背後のページが動かないようにしました。</li>
+          <li><strong>自動保存</strong>　同じ職業を複数のタブで編集したときに、別のタブで保存した構成を誤って上書きしないようにしました。自動保存が一時停止したら、「別のタブの構成を読み込む」か「このタブの構成で上書きする」を選べます。</li>
+          <li><strong>共有用URLに一本化</strong>　復元用コードの表示・コピー・読み込みを終了しました。スキルツリーの「共有・読み込み」でURLをコピーし、共有用URLを直接開くか、トップページの「共有URLを読み込む」に貼り付けてください。これまでの共有用URL（v1.4以降）と保存枠は引き続き使えます。</li>
+          <li><strong>共有用URLの読み込み</strong>　スキル構成を復元できなかったときは、警告とともに、代わりにどの構成を表示しているかをお知らせします。</li>
+          <li><strong>セーブ・ロード</strong>　保存枠用の職業一覧を取得できなくても、スキルツリーの編集や共有を続けられます。通信が回復したら「保存枠を再読み込み」を選んでください。</li>
+          <li><strong>スキルDB</strong>　キーワード検索で最初に読み込むデータを減らしました。説明文の読み込み中や通信に失敗したときも、名称・ID・使用者で絞り込めます。通信が回復したら「再試行」で説明文も検索できます。</li>
+          <li><strong>旧保存データのサポート終了</strong>　旧形式（<code>1-</code>・<code>2-</code>）の自動保存データと手動でセーブしたデータの復元、職業別20枠からの自動移行を終了しました。旧枠の対応表が壊れていても、全職業共通の100枠に保存した現行形式の構成は引き続き使えます。</li>
+          <li><strong>自動テスト</strong>　スキルの習得条件やポイント計算、保存・復元、検索などを確認する自動テストを追加し、公開前に毎回実行するようにしました。</li>
+        </ul>
+      </details>
+      <details>
         <summary><strong>v1.4.1｜スキル調整</strong> <time datetime="2026-12-15">2026年12月15日</time></summary>
         <ul>
           <li><strong>シェイプシフト：ウェアウルフ／ウェアラプター</strong>　どちらの変身にも基本移動ディレイが10%減少する効果が加わりました。「速度増加」と重複します。</li>
@@ -102,7 +116,7 @@
           <li><strong>使用ポイント</strong>　下位職で足りない分は、一つ上の職業から順に補う形で集計します。「上位職から○ pt 使用」「下位職に○ pt 使用」をオレンジ色で表示します。</li>
           <li><strong>職業名</strong>　スキルツリー上部の職業名から末尾の「系」を外しました。</li>
           <li><strong>ページと共有用URL</strong>　職業別のスキルツリー、スキルDB、更新履歴のURLを変更しました。旧形式の共有用URLではスキル構成を直接開けません。保存枠と復元用コードは引き続き使えます。</li>
-          <li><strong>v1.3の共有用URLから復元するには</strong>　URLの <code>?job=</code> より後ろをコピーし、<code>#</code> を <code>:3-</code> に置き換えて、トップページの「URL・コードから読み込む」に貼り付けてください。例えば <code>?job=knight#AAGI</code> の場合は <code>knight:3-AAGI</code> です。</li>
+          <li><strong>v1.3の共有用URLからの復元方法（v1.4.1まで）</strong>　URLの <code>?job=</code> より後ろをコピーし、<code>#</code> を <code>:3-</code> に置き換えて、トップページの「URL・コードから読み込む」に貼り付けてください。例えば <code>?job=knight#AAGI</code> の場合は <code>knight:3-AAGI</code> です。</li>
           <li><strong>データの最適化</strong>　複数の職業で同じスキルのアイコンを共用し、画面ごとに必要なスタイルだけを読み込むようにしました。</li>
         </ul>
       </details>
@@ -218,32 +232,28 @@
       <button type="button" id="cancel-action">キャンセル</button>
     </div>
     <p id="save-status" role="status"></p>
+    <button type="button" hidden id="retry-slots">保存枠を再読み込み</button>
   </dialog>
-  <dialog id="code-dialog" aria-labelledby="code-title">
+  <dialog id="share-dialog" aria-labelledby="share-title">
     <div class="saves-heading">
-      <h2 id="code-title">スキル構成を読み込む</h2>
+      <h2 id="share-title">共有用URLから読み込む</h2>
       <form method="dialog"><button>閉じる</button></form>
     </div>
-    <div id="code-export" hidden>
+    <div id="share-export" hidden>
       <span class="field-caption" id="url-output-caption">共有用URL</span>
-      <div class="code-row">
+      <div class="share-row">
         <input type="text" id="url-output" aria-labelledby="url-output-caption" readonly spellcheck="false">
         <button type="button" id="url-copy">URLをコピー</button>
       </div>
-      <span class="field-caption" id="code-output-caption">復元用コード</span>
-      <div class="code-row">
-        <input type="text" id="code-output" aria-labelledby="code-output-caption" readonly spellcheck="false">
-        <button type="button" id="code-copy">コードをコピー</button>
-      </div>
     </div>
-    <form id="code-import">
-      <span class="field-caption" id="code-input-caption">URLまたはコードを貼り付け</span>
-      <div class="code-row">
-        <input type="text" id="code-input" aria-labelledby="code-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
+    <form id="share-import">
+      <span class="field-caption" id="share-input-caption">共有用URLを貼り付け</span>
+      <div class="share-row">
+        <input type="text" id="share-input" inputmode="url" aria-labelledby="share-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
         <button type="submit">読み込む</button>
       </div>
     </form>
-    <p id="code-status" role="status"></p>
+    <p id="share-status" role="status"></p>
   </dialog>
 </body>
 </html>

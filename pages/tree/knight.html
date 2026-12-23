@@ -76,16 +76,29 @@
             <a class="menu-db-link official-menu-link" id="official-tree" href="https://rotool.gungho.jp/character_skill_tree/KNIGHT" target="_blank" rel="noopener noreferrer">公式スキルツリー<svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L10 14M10 6H4v14h14v-6"/></svg></a>
           </nav>
         </div>
-        <h1><a href="../../" title="職業選択へ戻る"><img class="brand-icon" src="../../images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt="">すきるの樹</a><span id="family-title">ドラゴンナイト</span></h1>
+        <h1><a href="../../" title="職業選択へ戻る"><img class="brand-icon" src="../../images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt=""><span class="site-name">すきるの樹</span></a><span id="family-title">ドラゴンナイト</span></h1>
       </div>
       <div class="planner-controls">
         <div class="actions" role="group" aria-label="スキル構成の編集">
-          <button type="button" id="undo" disabled aria-label="元に戻す" title="元に戻す"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M5 10h9a6 6 0 0 1 0 10"/></svg></button>
-          <button type="button" id="redo" disabled aria-label="やり直す" title="やり直す"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M19 10h-9a6 6 0 0 0 0 10"/></svg></button>
-          <button type="button" id="reset" disabled aria-label="スキル構成をリセット" title="スキル構成をリセット"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 7 7-9 9H7l-5-5 11-11ZM6 11l7 7m-2 2h10"/></svg></button>
+          <button type="button" id="undo" disabled aria-label="元に戻す" aria-keyshortcuts="Control+Z" title="元に戻す（Ctrl+Z）"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M5 10h9a6 6 0 0 1 0 10"/></svg></button>
+          <button type="button" id="redo" disabled aria-label="やり直す" aria-keyshortcuts="Control+Y" title="やり直す（Ctrl+Y）"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M19 10h-9a6 6 0 0 0 0 10"/></svg></button>
         </div>
-        <button type="button" id="open-saves" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h6a2 2 0 0 1 2 2v1M3 18l2.4-7a1.5 1.5 0 0 1 1.4-1h13.7a1 1 0 0 1 .95 1.3l-2.2 6.4a2 2 0 0 1-1.9 1.3H5a2 2 0 0 1-2-1"/></svg><span>セーブ・ロード</span></button>
-        <button type="button" id="open-share" disabled aria-haspopup="dialog"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/></svg><span>共有・読み込み</span></button>
+      <button type="button" id="open-overview" aria-label="全体表示" title="全体表示" aria-haspopup="dialog" aria-controls="tree-overview" disabled>
+        <svg class="tool-icon" viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>
+      </button>
+        <button type="button" id="open-saves" aria-label="セーブ・ロード" title="セーブ・ロード" disabled aria-haspopup="dialog" aria-controls="saves-dialog">
+          <span>セーブ<span class="save-separator">・</span>ロード</span>
+        </button>
+      </div>
+      <div class="more-actions">
+        <button type="button" class="menu-toggle" id="more-toggle" aria-label="その他の操作" title="その他の操作" aria-controls="more-panel" aria-expanded="false">
+          <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>
+        </button>
+        <div id="more-panel" role="group" aria-label="その他の操作" hidden>
+          <button type="button" id="url-copy" disabled><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg>共有用URLをコピー</button>
+          <button type="button" id="menu-backup" aria-haspopup="dialog" aria-controls="backup-dialog" disabled><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg>バックアップ・復元</button>
+            <button type="button" id="reset" disabled aria-label="スキル構成をリセット"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 7 7-9 9H7l-5-5 11-11ZM6 11l7 7m-2 2h10"/></svg>スキル構成をリセット</button>
+        </div>
       </div>
       <button type="button" id="theme-toggle" title="ライトに切り替える" aria-label="ライトに切り替える"><svg class="tool-icon sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="tool-icon moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A8.8 8.8 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></svg></button>
     </div>
@@ -95,12 +108,14 @@
     <div class="family-content">
       <section class="tree-area" aria-label="スキルツリー">
         <div class="tree-tools">
-          <label for="skill-search">スキルを検索</label>
-          <input id="skill-search" type="search" autocomplete="off">
+          <label class="search-label" for="skill-search">スキルを検索</label>
+          <span class="compact-job" aria-hidden="true">ドラゴンナイト</span>
+          <input id="skill-search" type="search" aria-label="スキルを検索" placeholder="スキルを検索" autocomplete="off">
           <div class="connection-key" aria-label="接続線の凡例"><span class="key-base">職内</span><span class="key-cross">上位職への派生</span><span class="key-prerequisite">前提</span><span class="key-dependent">派生</span></div>
-          <details class="guide"><summary>操作方法</summary><p>カードにカーソルを合わせると、前提と派生の線が強調されます。スキル名で詳細を開き、丸でLvを指定します。アイコンでLv0に戻せます。</p></details>
+          <details class="guide"><summary>操作方法</summary><p>上部の四つのマスで全体表示を開き、スキルを選ぶと編集位置に移動します。「セーブ・ロード」で構成の保存や呼び出し、「⋯」で共有用URLのコピー、バックアップ・復元、リセットができます。受け取った共有用URLはそのまま開いてください。<br>スキル名で詳細を開き、丸でLvを指定します。スキルアイコンでLv0に戻せます。カードにカーソルを合わせると前提と派生の線が強調されます。Ctrl+Zで元に戻し、Ctrl+Yでやり直せます。</p></details>
         </div>
         <p id="tree-loading" role="status" hidden>スキルツリーを読み込んでいます…</p>
+        <p id="share-status" role="status" aria-atomic="true"></p>
         <p id="plan-error" role="alert"></p>
         <div id="draft-conflict" hidden>
           <div role="alert">
@@ -115,6 +130,17 @@
       </section>
     </div>
   </main>
+  <dialog id="tree-overview" aria-labelledby="overview-title" aria-describedby="overview-guide" closedby="any">
+    <div class="overview-head">
+      <form method="dialog" class="dialog-bar">
+        <h2 id="overview-title">全体表示</h2>
+        <button type="submit" autofocus>閉じる</button>
+      </form>
+      <p id="overview-guide">スキルを選ぶと編集位置に移動します。</p>
+    </div>
+    <div id="overview-map"><canvas class="connections" aria-hidden="true"></canvas></div>
+    <aside id="overview-preview" class="inspector" role="tooltip" hidden></aside>
+  </dialog>
   <aside id="inspector" class="inspector" aria-label="スキルの説明" hidden></aside>
   <dialog id="skill-details" closedby="any" aria-label="スキルの詳細">
     <form method="dialog" class="dialog-bar"><button type="submit">閉じる</button></form>
@@ -142,47 +168,107 @@
   </dialog>
   <dialog id="saves-dialog" aria-labelledby="saves-title" closedby="any">
     <form class="saves-heading" method="dialog">
-      <h2 id="saves-title">セーブ・ロード</h2>
-      <button type="submit">閉じる</button>
+      <h2 id="saves-title">保存した構成</h2>
+      <span id="plan-state" role="status" hidden></span>
+      <button type="submit" aria-label="閉じる" title="閉じる" class="save-close">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </form>
-    <p id="saves-family"></p>
-    <label for="save-slot">保存枠</label>
-    <select id="save-slot"></select>
-    <label for="save-memo">メモ（任意）</label>
-    <textarea id="save-memo" rows="3" placeholder="例　ボス戦用、支援スキル優先"></textarea>
-    <div class="save-actions">
-      <button type="button" id="write-slot">セーブ</button>
-      <button type="button" id="load-slot">ロード</button>
-      <button type="button" id="delete-slot">削除</button>
+    <div id="save-body">
+      <div id="save-modes" role="group" aria-label="操作の切り替え">
+        <button type="button" id="mode-save" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>セーブ
+        </button>
+        <button type="button" id="mode-load" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>ロード
+        </button>
+        <button type="button" id="mode-manage" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>管理
+        </button>
+      </div>
+      <div id="save-fields">
+        <div class="slot-filters">
+          <div>
+            <label for="save-filter">職業で絞り込む</label>
+            <select id="save-filter"></select>
+          </div>
+          <div id="sort-field" hidden>
+            <label for="slot-sort">並び順</label>
+            <select id="slot-sort">
+              <option value="number">番号順</option>
+              <option value="newest">新しい順</option>
+              <option value="oldest">古い順</option>
+            </select>
+          </div>
+        </div>
+        <input id="slot-search" type="search" autocomplete="off" aria-label="メモで検索" placeholder="メモで検索" hidden>
+        <div class="slot-destination">
+          <div>
+            <div class="slot-caption">
+              <label for="save-slot" id="slot-label">保存枠</label>
+              <small id="save-date"></small>
+            </div>
+            <select id="save-slot"></select>
+          </div>
+          <div id="save-number-field" hidden>
+            <label for="save-number">保存番号</label>
+            <input id="save-number" type="text" inputmode="numeric" maxlength="4" placeholder="1〜9999" autocomplete="off" aria-describedby="save-status">
+          </div>
+        </div>
+        <label id="memo-label" for="save-memo">メモ <span class="optional">任意</span></label>
+        <textarea id="save-memo" rows="2" placeholder="例　ボス戦用、支援スキル優先"></textarea>
+        <p id="memo-preview" hidden></p>
+        <div class="save-actions" id="tree-save-actions" hidden>
+          <button type="button" id="write-slot" class="save-primary">セーブ</button>
+        </div>
+        <div class="save-actions" id="load-actions" hidden>
+          <button type="button" id="load-slot" class="save-primary">ロード</button>
+        </div>
+        <div class="save-actions" id="memo-actions" hidden>
+          <button type="button" id="discard-memo">変更を戻す</button>
+          <button type="button" id="edit-slot" class="save-primary">メモを保存</button>
+        </div>
+        <div id="copy-options" hidden>
+          <label for="copy-target">複製先の番号</label>
+          <input id="copy-target" type="text" inputmode="numeric" maxlength="4" placeholder="1〜9999" autocomplete="off" aria-describedby="save-status">
+        </div>
+        <div class="save-actions" id="copy-actions" hidden>
+          <button type="button" id="cancel-copy">キャンセル</button>
+          <button type="button" id="confirm-copy" class="save-primary">複製する</button>
+        </div>
+        <div class="save-actions" id="slot-management" hidden>
+          <button type="button" id="copy-slot">複製</button>
+          <button type="button" id="delete-slot">削除</button>
+        </div>
+      </div>
     </div>
     <div id="save-confirm" hidden>
       <p id="confirm-text"></p>
-      <button type="button" id="confirm-action"></button>
-      <button type="button" id="cancel-action">キャンセル</button>
+      <p id="confirm-note"></p>
+      <div class="save-actions">
+        <button type="button" id="cancel-action">キャンセル</button>
+        <button type="button" id="save-first" hidden>セーブする</button>
+        <button type="button" id="confirm-action"></button>
+      </div>
     </div>
     <p id="save-status" role="status"></p>
     <button type="button" hidden id="retry-slots">保存枠を再読み込み</button>
   </dialog>
-  <dialog id="share-dialog" aria-labelledby="share-title">
-    <div class="saves-heading">
-      <h2 id="share-title">共有用URLから読み込む</h2>
-      <form method="dialog"><button>閉じる</button></form>
-    </div>
-    <div id="share-export" hidden>
-      <span class="field-caption" id="url-output-caption">共有用URL</span>
-      <div class="share-row">
-        <input type="text" id="url-output" aria-labelledby="url-output-caption" readonly spellcheck="false">
-        <button type="button" id="url-copy">URLをコピー</button>
-      </div>
-    </div>
-    <form id="share-import">
-      <span class="field-caption" id="share-input-caption">共有用URLを貼り付け</span>
-      <div class="share-row">
-        <input type="text" id="share-input" inputmode="url" aria-labelledby="share-input-caption" required autocomplete="off" autocapitalize="none" spellcheck="false">
-        <button type="submit">読み込む</button>
-      </div>
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <form class="saves-heading" method="dialog">
+      <h2 id="backup-title">バックアップ・復元</h2>
+      <button type="submit">閉じる</button>
     </form>
-    <p id="share-status" role="status"></p>
+    <p>セーブした構成とメモをまとめて端末に保存します。空き枠と自動保存中の構成は含まれません。</p>
+    <button type="button" id="export-backup">JSONファイルを保存</button>
+    <h3>ファイルから復元</h3>
+    <p>ファイルにある構成を同じ番号の枠に戻します。上書きする枠は復元前に確認できます。ほかの枠と自動保存中の構成は変わりません。</p>
+    <label for="backup-file">バックアップファイル（JSON）</label>
+    <input id="backup-file" type="file" accept=".json,application/json">
+    <p id="backup-status" role="status"></p>
+    <ol id="backup-preview" aria-label="復元する保存枠" hidden></ol>
+    <button type="button" id="apply-backup" hidden>復元する</button>
+    <button type="button" id="cancel-backup" hidden>キャンセル</button>
   </dialog>
 </body>
 </html>

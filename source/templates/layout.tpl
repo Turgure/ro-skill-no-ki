@@ -32,9 +32,17 @@
             <a class="menu-db-link official-menu-link" id="official-tree" href="{{official}}" target="_blank" rel="noopener noreferrer">公式スキルツリー<svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L10 14M10 6H4v14h14v-6"/></svg></a>
           </nav>
         </div>
-        <h1><a href="{{root}}" title="職業選択へ戻る"><img class="brand-icon" src="{{root}}images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt="">すきるの樹</a>{{familyTitle}}</h1>
+        <h1><a href="{{root}}" title="職業選択へ戻る"><img class="brand-icon" src="{{root}}images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt=""><span class="site-name">すきるの樹</span></a>{{familyTitle}}</h1>
       </div>
-{{controls}}      <button type="button" id="theme-toggle" title="ライトに切り替える" aria-label="ライトに切り替える"><svg class="tool-icon sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="tool-icon moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A8.8 8.8 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></svg></button>
+{{controls}}      <div class="more-actions">
+        <button type="button" class="menu-toggle" id="more-toggle" aria-label="その他の操作" title="その他の操作" aria-controls="more-panel" aria-expanded="false">
+          <svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>
+        </button>
+        <div id="more-panel" role="group" aria-label="その他の操作" hidden>
+{{menuShare}}          <button type="button" id="menu-backup" aria-haspopup="dialog" aria-controls="backup-dialog" disabled><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg>バックアップ・復元</button>
+{{menuReset}}        </div>
+      </div>
+      <button type="button" id="theme-toggle" title="ライトに切り替える" aria-label="ライトに切り替える"><svg class="tool-icon sun" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="tool-icon moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A8.8 8.8 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5Z"/></svg></button>
     </div>
   </header>
 

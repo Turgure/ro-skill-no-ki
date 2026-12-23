@@ -7,32 +7,175 @@ dialog::backdrop { background: #071016c5; }
 
 [data-theme="light"] dialog::backdrop { background: #20333b75; }
 
-:is(#saves-dialog, #share-dialog) { width: min(calc(100% - 1rem), 28rem); padding: 1rem; max-height: 90dvh; }
-.saves-heading, .save-actions { display: flex; align-items: center; gap: .5rem; }
+:is(#saves-dialog, #backup-dialog) { width: min(calc(100% - 1rem), 28rem); padding: 1rem; max-height: 90dvh; }
+.saves-heading { display: flex; align-items: center; gap: .5rem; }
 .saves-heading { justify-content: space-between; }
 .saves-heading h2 { margin: 0; font-size: 1.2rem; }
-#saves-family { margin: .3rem 0 1rem; color: var(--muted); font-size: .875rem; }
-#saves-dialog label, #share-dialog .field-caption { display: block; margin: .75rem 0 .25rem; font-size: .875rem; font-weight: 700; }
-:is(#saves-dialog, #share-dialog) :is(select, textarea, button) {
+#saves-dialog label { display: block; margin: .75rem 0 .25rem; font-size: .875rem; font-weight: 700; }
+:is(#saves-dialog, #backup-dialog) :is(input, select, textarea, button) {
   font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: .45rem;
   background: var(--surface); padding: .4rem .6rem;
 }
 #saves-dialog :is(select, textarea) { display: block; width: 100%; }
 #saves-dialog textarea { resize: vertical; }
 #saves-dialog :focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
-:is(#saves-dialog, #share-dialog) button { font-size: .875rem; font-weight: 700; }
+:is(#saves-dialog, #backup-dialog) button { font-size: .875rem; font-weight: 700; }
 #saves-dialog button:disabled { opacity: .5; }
 #saves-dialog button:not(:disabled):hover { border-color: var(--aqua); }
-.save-actions { margin-top: .85rem; }
-#saves-dialog #write-slot { color: var(--background); background: var(--aqua); }
-#delete-slot { margin-inline-start: auto; }
-#save-confirm { margin-top: .8rem; padding: .6rem; border: 1px solid var(--amber); border-radius: .45rem; }
-#save-confirm p, #save-status { font-size: .875rem; margin: 0 0 .4rem; }
 #save-status:not(:empty) { margin: .6rem 0 0; }
 #save-status:empty { margin: 0; }
 
-.share-row { display: flex; gap: .5rem; }
-.share-row input { flex: 1; min-width: 0; }
-.share-row button { white-space: nowrap; }
-#share-status { margin: .75rem 0 0; }
-#share-status:empty { margin: 0; }
+#saves-dialog, #backup-dialog { overscroll-behavior: contain; overflow-wrap: anywhere; }
+body:has(:is(#saves-dialog, #backup-dialog)[open]) { overflow: hidden; }
+#backup-dialog :is(p, label) { font-size: .9rem; line-height: 1.55; color: var(--muted); }
+#backup-dialog h3 { font-size: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: .4rem; }
+#backup-dialog #backup-file { display: block; width: 100%; margin-top: .4rem; font-size: .875rem; }
+#backup-dialog #backup-status { color: var(--text); }
+#backup-preview { padding: 0; list-style: none; max-height: 28dvh; overflow: auto; font-size: .9rem; }
+#backup-preview li { padding: .5rem; border-bottom: 1px solid var(--line); }
+#backup-dialog #apply-backup { color: var(--background); background: var(--aqua); }
+:is(#saves-dialog,#backup-dialog) :is(input, button, select) { min-height: 2.5rem; }
+
+/* Save and load have separate actions, but share the selected slot. */
+#saves-dialog {
+  --danger: #ffada6;
+  padding: .75rem 1.25rem 1.1rem;
+  max-height: calc(100dvh - 2rem);
+}
+#saves-dialog[open] { display: flex; flex-direction: column; }
+/* Keep the heading and modes in place while the fields change. */
+#saves-dialog:has(#save-body:not([hidden])) {
+  height: min(32.5rem, calc(100dvh - 2rem));
+}
+#saves-title {
+  font-size: clamp(1rem, 5vw, 1.2rem);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#saves-dialog .save-close { flex: none; }
+#save-body {
+  display: flex; flex-direction: column; flex: 1; min-height: 11rem;
+}
+#save-fields {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  /* Leave space for focus outlines inside the scroll area. */
+  padding: .25rem; margin: -.25rem;
+}
+#save-fields > * { flex: none; }
+#saves-dialog label[for="save-filter"] { margin-top: 0; }
+#saves-dialog #save-fields .save-actions { margin-top: auto; padding-top: 1rem; }
+[data-theme="light"] #saves-dialog { --danger: #ae2629; }
+#saves-dialog svg {
+  width: 1.2rem; height: 1.2rem; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+#saves-dialog :is(button, select) { min-height: 2.75rem; }
+#saves-dialog button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  line-height: 1.4; min-width: 0; padding: .55rem .65rem;
+}
+#saves-dialog .save-close {
+  width: 2.75rem; margin-right: -.55rem; color: var(--muted); background: transparent; border-color: transparent;
+}
+#saves-dialog .save-close:hover { color: var(--text); background: var(--card); border-color: transparent; }
+#save-modes {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem;
+  padding: .25rem; border-radius: .65rem; margin: .6rem 0 1rem; background: var(--background);
+}
+#saves-dialog #save-modes button { padding-inline: .25rem; background: transparent; border-color: transparent; color: var(--muted); }
+#saves-dialog #save-modes button[aria-pressed="true"] {
+  color: var(--aqua); border-color: var(--line); background: var(--card); box-shadow: 0 1px 3px #0002;
+}
+#saves-dialog #save-modes button:hover { color: var(--aqua); }
+#saves-dialog label, .slot-caption { margin: .85rem 0 .3rem; }
+.slot-caption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem; }
+#saves-dialog .slot-caption label { margin: 0; }
+#save-date, #saves-dialog .optional { color: var(--muted); font-weight: 400; font-size: .78rem; }
+#saves-dialog .optional { margin-inline-start: .2rem; }
+#saves-dialog :is(select,textarea) {
+  padding: .55rem .7rem; background: var(--control, var(--surface)); border-color: var(--border-control, #45616a);
+  text-overflow: ellipsis;
+}
+#saves-dialog textarea::placeholder { color: var(--muted); }
+#memo-preview {
+  margin: .7rem 0 0; padding-inline-start: .7rem; border-inline-start: 2px solid var(--line);
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; color: var(--muted);
+}
+#saves-dialog .save-actions {
+  display: flex; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; margin-top: 1rem;
+}
+#saves-dialog .save-actions button { padding-inline: 1.1rem; }
+#saves-dialog .save-primary { color: var(--background); border-color: var(--aqua); background: var(--aqua); }
+#saves-dialog #write-slot[data-empty="false"]:enabled {
+  background: var(--surface); border-color: currentColor; color: var(--amber);
+}
+#saves-dialog .save-actions button:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; }
+#saves-dialog #slot-management { justify-content: space-between; }
+#saves-dialog #delete-slot { color: var(--danger); padding-inline: 1.15rem; }
+#save-confirm { margin: .7rem 0 .2rem; }
+#confirm-text { margin: 0; font-weight: 700; }
+#confirm-note { color: var(--muted); font-size: .9rem; margin: .55rem 0 1.4rem; }
+#saves-dialog #confirm-action { color: var(--amber); border-color: currentColor; }
+#saves-dialog #save-confirm[data-action="delete"] #confirm-action { color: var(--danger); }
+#saves-dialog #cancel-action { background: var(--card); }
+#saves-dialog #save-status:not(:empty) { color: var(--text); margin-top: .85rem; }
+@media (max-width: 28rem) {
+  #saves-dialog { padding-inline: 1rem; }
+  #saves-dialog .save-actions { gap: .625rem; }
+  #saves-dialog .save-actions button { padding-inline: .9rem; }
+}
+@media (max-width: 23rem) {
+  #saves-dialog #save-modes button { gap: .2rem; padding-inline: .125rem; font-size: .8125rem; }
+  #saves-dialog #save-modes svg { width: 1rem; height: 1rem; }
+  #saves-dialog .save-actions button { padding-inline: .65rem; }
+}
+@media (width < 20rem) {
+  #save-modes svg { display: none; }
+}
+
+#plan-state {
+  flex: none; color: var(--aqua); font-size: .875rem; line-height: 1.4;
+  margin-inline-start: auto; max-width: 48%; text-align: end;
+}
+.slot-filters { display: flex; gap: .6rem; }
+.slot-filters > div { flex: 1; min-width: 0; }
+.slot-filters #sort-field { flex: 0 0 40%; }
+#saves-dialog .slot-filters label { margin-top: 0; }
+#saves-dialog #slot-search {
+  width: 100%; min-height: 2.75rem; margin-top: .65rem; padding-inline: .7rem;
+  border-color: var(--border-control, #45616a); background: var(--control, var(--surface));
+}
+#slot-search::placeholder { color: var(--muted); }
+#saves-dialog #save-confirm[data-action="load"] .save-actions { gap: .5rem; }
+#saves-dialog #save-confirm[data-action="load"] button { padding-inline: .65rem; }
+#saves-dialog #save-first { color: var(--background); background: var(--aqua); }
+@media (max-width: 24rem) {
+  #saves-dialog .slot-filters select { padding-inline: .4rem; font-size: .875rem; }
+  #saves-dialog #save-confirm[data-action="load"] .save-actions {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  #save-confirm[data-action="load"] #cancel-action { grid-column: 1 / -1; }
+}
+#saves-dialog #save-fields:has(#slot-search:not([hidden])) :is(.slot-caption, #memo-label) { margin-top: .5rem; }
+#saves-dialog #save-fields:has(#slot-search:not([hidden])) .save-actions { padding-top: .65rem; }
+#saves-dialog:has(#save-confirm:not([hidden])) #plan-state { display: none; }
+@media (max-width: 30rem) {
+  #saves-dialog:has(#save-body:not([hidden])) .saves-heading:has(#plan-state:not([hidden])) {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto auto;
+    gap: 0 .35rem; line-height: 1.3;
+  }
+  #saves-dialog #saves-title { font-size: 1rem; }
+  #saves-dialog #plan-state { max-width: 100%; margin: 0; text-align: start; }
+  #saves-dialog .save-close { grid-column: 2; grid-row: 1 / 3; }
+  #saves-dialog #save-modes { margin-block: .45rem .7rem; }
+}
+
+.slot-destination { display: flex; align-items: end; gap: .75rem; }
+.slot-destination > div { flex: 1; min-width: 0; }
+#save-number-field { flex: 0 0 36%; }
+#saves-dialog :is(#save-number, #copy-target) {
+  width: 100%; min-height: 2.75rem; padding: .55rem .7rem;
+  font-variant-numeric: tabular-nums; background: var(--control, var(--surface));
+  border-color: var(--border-control, #45616a);
+}
+#saves-dialog input[aria-invalid="true"] { outline: 2px solid var(--danger); }

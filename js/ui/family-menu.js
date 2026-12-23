@@ -1,22 +1,37 @@
 export function setupFamilyMenu() {
-  const familyToggle = document.querySelector("#family-toggle");
-  const familyNav = document.querySelector("#family-nav");
-  function showFamilyMenu(open) {
-    familyNav.hidden = !open;
-    familyToggle.setAttribute("aria-expanded", String(open));
+  const more = { root: ".more-actions", toggle: document.querySelector("#more-toggle"), panel: document.querySelector("#more-panel") };
+  const menus = [
+    { root: ".family-menu", toggle: document.querySelector("#family-toggle"), panel: document.querySelector("#family-nav") },
+    more,
+  ];
+  function showOnly(active) {
+    for (const menu of menus) {
+      menu.panel.hidden = menu !== active;
+      menu.toggle.setAttribute("aria-expanded", String(menu === active));
+    }
   }
-  familyToggle.addEventListener("click", () => showFamilyMenu(familyNav.hidden));
-  document.addEventListener("click", event => {
-    if (!familyNav.hidden && !event.target.closest(".family-menu")) showFamilyMenu(false);
-  });
-  document.addEventListener("focusin", event => {
-    if (!familyNav.hidden && !event.target.closest(".family-menu")) showFamilyMenu(false);
-  });
+  for (const menu of menus) {
+    menu.toggle.addEventListener("click", () => showOnly(menu.panel.hidden ? menu : null));
+  }
+  // Move focus before the action opens a dialog so closing it returns to a visible button.
+  more.panel.addEventListener("click", event => {
+    if (!event.target.closest("button")) return;
+    showOnly(null);
+    more.toggle.focus();
+  }, true);
+  function closeOutside(event) {
+    const active = menus.find(menu => !menu.panel.hidden);
+    if (active && !event.target.closest(active.root)) showOnly(null);
+  }
+  document.addEventListener("click", closeOutside);
+  document.addEventListener("focusin", closeOutside);
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !familyNav.hidden) {
-      showFamilyMenu(false);
-      familyToggle.focus();
+    if (event.key !== "Escape") return;
+    const active = menus.find(menu => !menu.panel.hidden);
+    if (active) {
+      showOnly(null);
+      active.toggle.focus();
     }
   });
-  window.addEventListener("pageshow", () => showFamilyMenu(false));
+  window.addEventListener("pageshow", () => showOnly(null));
 }

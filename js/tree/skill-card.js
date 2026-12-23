@@ -1,3 +1,4 @@
+import { setupTouch } from "./touch.js";
 import { skillIconURL } from "../shared/paths.js";
 import { element } from "../ui/ui-element.js";
 
@@ -31,7 +32,9 @@ export function createSkillCard(skill, { columns, selectSkill, hoverSkill, apply
     mark.setAttribute("aria-label", mark.title);
     card.append(mark);
   }
-  nameButton.addEventListener("click", () => selectSkill(skill.id, true));
+  const showDetails = () => selectSkill(skill.id, true);
+  setupTouch(card);
+  nameButton.addEventListener("click", showDetails);
   card.addEventListener("pointerenter", event => {
     if (event.pointerType === "mouse" && !preview.dialogOpen) hoverSkill(skill.id, true);
   });

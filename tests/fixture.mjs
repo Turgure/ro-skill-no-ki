@@ -23,6 +23,8 @@ globalThis.fetch = async url => {
   return { ok: true, json: async () => JSON.parse(readFileSync(fileURLToPath(url), "utf8")) };
 };
 Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+  get length() { return storage.size; },
+  key: index => [...storage.keys()][index] ?? null,
   getItem: key => storage.get(key) ?? null,
   removeItem: key => storage.delete(key),
   setItem(key, value) {

@@ -1,10 +1,8 @@
 import { element, officialBody, appendRecipe, popupStatCount } from "../ui/skill-detail-view.js?view=modules";
 import { loadSkillDetails } from "../shared/skill-data.js";
 
-export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange, onJump }) {
-  const inspector = document.querySelector("#inspector");
-  const dialog = document.querySelector("#skill-details");
-  const dialogInspector = document.querySelector("#dialog-inspector");
+// Each surface owns its timers and its inspector inside the same dialog layer.
+export function createHoverPreview({ inspector, skills, cardById, canShow, onChange = () => {} }) {
   let previewed = null;
   let previewTimeout;
 
@@ -17,7 +15,7 @@ export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange
       if (previewed === id) closePreview();
       return;
     }
-    if (previewed !== id || dialog.open) return;
+    if (previewed !== id || !canShow()) return;
     const body = element("div", undefined, "preview-body");
     body.append(element("h2", skill.name), element("p", "MAX Lv：" + skill.max),
       element("p", "習得条件：" + (info.officialText.requirements || "なし")), element("p", "系列：" + info.officialText.type),
@@ -40,6 +38,69 @@ export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange
     }
     inspector.append(footer);
   }
+
+  function queuePreview(id) {
+    clearTimeout(previewTimeout);
+    if (!canShow() || previewed === id) return;
+    previewTimeout = setTimeout(() => {
+      if (!canShow()) return;
+      previewed = id;
+      inspector.hidden = true;
+      drawPreview(id);
+      onChange();
+    }, 165);
+  }
+
+  function schedulePreviewClose() {
+    clearTimeout(previewTimeout);
+    if (inspector.classList.contains("can-scroll")) previewTimeout = setTimeout(closePreview, 150);
+    else closePreview();
+  }
+
+  inspector.addEventListener("pointerenter", () => clearTimeout(previewTimeout));
+  inspector.addEventListener("pointerleave", closePreview);
+
+  function closePreview() {
+    clearTimeout(previewTimeout);
+    if (previewed === null) return;
+    previewed = null;
+    inspector.hidden = true;
+    onChange();
+  }
+
+  function positionPreview() {
+    if (previewed === null || inspector.hidden) return;
+    const card = cardById[previewed].card;
+    const anchor = card.getBoundingClientRect();
+    const page = document.documentElement;
+    const frame = card.closest(".tree-viewport")?.getBoundingClientRect() ?? { left:0, right:page.clientWidth };
+    const space = 10;
+    const left = Math.max(anchor.left, frame.left);
+    const right = Math.min(anchor.right, frame.right);
+    if (card.hidden || right <= left || anchor.bottom <= 0 || anchor.top >= page.clientHeight) {
+      closePreview();
+      return;
+    }
+    const maxLeft = page.clientWidth - inspector.offsetWidth - space;
+    const maxTop = page.clientHeight - inspector.offsetHeight - space;
+    const side = right + 5 <= maxLeft ? right + 5 : left - inspector.offsetWidth - 5;
+    const body = inspector.querySelector(".preview-body");
+    inspector.classList.toggle("can-scroll", body.scrollHeight > body.clientHeight);
+    inspector.style.left = Math.max(space, Math.min(side, maxLeft)) + "px";
+    inspector.style.top = Math.max(space, Math.min(anchor.top, maxTop)) + "px";
+  }
+
+  return {
+    get current() { return previewed; },
+    queue: queuePreview, scheduleClose: schedulePreviewClose, close: closePreview, position: positionPreview,
+  };
+}
+
+export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange, onJump }) {
+  const inspector = document.querySelector("#inspector");
+  const dialog = document.querySelector("#skill-details");
+  const dialogInspector = document.querySelector("#dialog-inspector");
+  const hover = createHoverPreview({ inspector, skills, cardById, onChange, canShow:() => !dialog.open });
 
   async function drawDetails(id) {
     const skill = skills[id];
@@ -77,56 +138,6 @@ export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange
     dialogInspector.replaceChildren(header, body);
   }
 
-  function queuePreview(id) {
-    clearTimeout(previewTimeout);
-    if (dialog.open || previewed === id) return;
-    previewTimeout = setTimeout(() => {
-      previewed = id;
-      inspector.hidden = true;
-      drawPreview(id);
-      onChange();
-    }, 165);
-  }
-
-  function schedulePreviewClose() {
-    clearTimeout(previewTimeout);
-    if (inspector.classList.contains("can-scroll")) previewTimeout = setTimeout(closePreview, 150);
-    else closePreview();
-  }
-
-  inspector.addEventListener("pointerenter", () => clearTimeout(previewTimeout));
-  inspector.addEventListener("pointerleave", closePreview);
-
-  function closePreview() {
-    clearTimeout(previewTimeout);
-    if (previewed === null) return;
-    previewed = null;
-    inspector.hidden = true;
-    onChange();
-  }
-
-  function positionPreview() {
-    if (previewed === null || inspector.hidden) return;
-    const card = cardById[previewed].card;
-    const anchor = card.getBoundingClientRect();
-    const frame = card.closest(".tree-viewport").getBoundingClientRect();
-    const page = document.documentElement;
-    const space = 10;
-    const left = Math.max(anchor.left, frame.left);
-    const right = Math.min(anchor.right, frame.right);
-    if (card.hidden || right <= left || anchor.bottom <= 0 || anchor.top >= page.clientHeight) {
-      closePreview();
-      return;
-    }
-    const maxLeft = page.clientWidth - inspector.offsetWidth - space;
-    const maxTop = page.clientHeight - inspector.offsetHeight - space;
-    const side = right + 5 <= maxLeft ? right + 5 : left - inspector.offsetWidth - 5;
-    const body = inspector.querySelector(".preview-body");
-    inspector.classList.toggle("can-scroll", body.scrollHeight > body.clientHeight);
-    inspector.style.left = Math.max(space, Math.min(side, maxLeft)) + "px";
-    inspector.style.top = Math.max(space, Math.min(anchor.top, maxTop)) + "px";
-  }
-
   // Older browsers do not implement native light dismissal for dialogs.
   if (!("closedBy" in dialog)) {
     let startedOutside = false;
@@ -153,24 +164,24 @@ export function createSkillPreview({ skills, jobs, cardById, readLevel, onChange
     onJump(Number(button.dataset.jump));
   });
   window.addEventListener("keydown", event => {
-    if (event.key === "Escape") closePreview();
+    if (event.key === "Escape") hover.close();
   });
-  window.addEventListener("resize", positionPreview);
-  window.addEventListener("scroll", positionPreview, { capture: true, passive: true });
+  window.addEventListener("resize", hover.position);
+  window.addEventListener("scroll", hover.position, { capture: true, passive: true });
 
   return {
-    get current() { return previewed; },
+    get current() { return hover.current; },
     get dialogOpen() { return dialog.open; },
-    queue: queuePreview,
-    scheduleClose: schedulePreviewClose,
-    close: closePreview,
+    queue: hover.queue,
+    scheduleClose: hover.scheduleClose,
+    close: hover.close,
     showDetails(id) {
       drawDetails(id);
       dialog.showModal();
       dialog.scrollTop = 0;
     },
     refresh(selected) {
-      positionPreview();
+      hover.position();
       if (dialog.open) drawDetails(selected);
     },
   };

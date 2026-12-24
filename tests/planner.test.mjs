@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createPlanner, data, load, plan, read } from "./fixture.mjs";
 
 const { createEditHistory } = await load("tree/edit-history.js");
-const { readShareText } = await load("sharing/plan-sharing.js");
+const { shareURL, linkBuild } = await load("sharing/plan-sharing.js");
 const { buildCatalog } = await load("catalog/catalog-model.js");
 const families = await Promise.all(JSON.parse(read("data/families.json")).map(x => data.loadFamily(x.slug)));
 
@@ -37,9 +37,12 @@ test("JobLvの上限・下限・超過と全職業の共有用URLの読み戻し
       const build = p.encodePlan(p.emptyPlan(), limits);
       assert.deepEqual(p.decodePlan(build).jobLimits, limits);
       const job = family.slug;
-      const url = "https://example.org/pages/tree/" + job + ".html#" + build.slice(2);
-      assert.deepEqual(readShareText(url), { job, build });
-      assert.equal(readShareText(job + ":" + build), null);
+      const url = new URL(shareURL(job, build));
+      assert.ok(url.pathname.endsWith("/pages/tree/" + job + ".html"));
+      assert.equal(url.search, "");
+      assert.equal(linkBuild(url.hash), build);
+      assert.deepEqual(p.decodePlan(linkBuild(url.hash)).jobLimits, limits);
+      assert.equal(linkBuild("#" + job + ":" + build), null);
     }
     for (const [i, job] of family.jobs.entries()) {
       const limits = family.jobs.map(j => j.limit);
@@ -69,12 +72,12 @@ test("不正入力と廃止した形式の構成コードを拒否", () => {
     for (const prefix of ["1-", "2-40-"]) {
       const value = prefix + "0".repeat(size);
       assert.equal(p.decodePlan(value), null);
-      assert.equal(readShareText(id + ":" + value), null);
+      assert.equal(linkBuild("#" + id + ":" + value), null);
     }
   }
-  assert.equal(readShareText("https://example.org/?job=knight#AAGI"), null);
-  assert.equal(readShareText("https://example.org/?job=knight#build=1-" + "0".repeat(57)), null);
-  assert.equal(readShareText("https://example.org/pages/tree/knight.html#AAGI。"), null);
+  for (const hash of ["", "#slot=10", "#build=1-" + "0".repeat(57), "#AAGI。", "knight:3-AAGI"]) {
+    assert.equal(linkBuild(hash), null);
+  }
 });
 
 test("元に戻す・やり直す・再編集", () => {
@@ -106,12 +109,30 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
     ...families.map(f => "pages/tree/" + f.slug + ".html")]) {
     const html = read(path);
     assert.ok(html.includes('data-environment="' + env + '"'), path);
-    const ids = ["open-saves", "retry-slots", "open-share", "share-dialog", "url-output",
-      "url-copy", "share-import", "share-input", "share-status"];
+    const ids = ["open-saves", "retry-slots", "save-memo", "save-modes", "mode-save", "mode-load",
+      "load-actions", "discard-memo", "slot-management", "cancel-action", "confirm-action", "tree-save-actions", "write-slot", "mode-manage", "memo-preview", "load-slot", "copy-slot", "copy-options", "copy-target", "copy-actions", "cancel-copy", "confirm-copy", "delete-slot", "menu-backup", "backup-dialog"];
+    for (const id of ["tree-save-actions", "load-actions"]) {
+      const section = html.split('id="' + id + '"')[1].split("</div>")[0];
+      assert.equal(section.match(/<button\b/g)?.length, 1, id);
+    }
+    assert.match(html, /<label for="copy-target">複製先.*<\/label>\s*<input id="copy-target"[^>]+inputmode="numeric"/, path);
+    for (const id of ["save-number", "copy-target"]) {
+      assert.match(html, new RegExp('<input id="' + id + '"[^>]*maxlength="4"'), path);
+    }
+    ids.push("save-number", "save-number-field", "more-toggle", "more-panel", "slot-sort", "slot-search", "save-first", "plan-state");
+    const nav = html.match(/<nav[^>]+id="family-nav"[\s\S]*?<\/nav>/)[0];
+    assert.doesNotMatch(nav, /id="(?:menu-backup|url-copy|reset)"/, path);
+    const panel = html.match(/<div id="more-panel"[^>]*hidden[\s\S]*?<\/div>/)[0];
+    assert.match(panel, /id="menu-backup"/, path);
+    assert.doesNotMatch(html, /id="(?:new-slot|save-name|home-backup|open-backup)"/);
     assert.doesNotMatch(html, /id="code-(?:copy|output)"|URLまたはコードを貼り付け/);
-    assert.match(html, /共有用URLを貼り付け/);
+    assert.doesNotMatch(html, /id="(?:open-share|share-dialog|url-output|share-import|share-input|share-export)"|共有用URLを貼り付け/);
     if (path.includes("tree/")) {
-      ids.push("draft-conflict", "draft-use-current", "draft-use-other");
+      assert.doesNotMatch(html, /長押し/);
+      ids.push("url-copy", "share-status");
+      assert.match(panel, /<button type="button" id="url-copy" disabled>[\s\S]*?共有用URLをコピー/);
+      assert.match(html, /id="share-status" role="status"/);
+      ids.push("open-overview", "tree-overview", "overview-map", "overview-preview", "draft-conflict", "draft-use-current", "draft-use-other");
       assert.match(html, /別のタブ.*このタブの自動保存を一時停止/);
       assert.match(html, /セーブ・ロード.*このタブの構成を空き枠に保存/);
       assert.match(html, /id="draft-use-other"[^>]*>別のタブの構成を読み込む</);
@@ -119,7 +140,7 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
     }
     if (path === "index.html") {
       ids.push("saved-retry", "resume", "resume-name", "slot-count", "job-selection");
-      assert.match(html.replaceAll("<wbr>", ""), />共有URLを読み込む</);
+      assert.doesNotMatch(html.replaceAll("<wbr>", ""), /共有URLを読み込む/);
       assert.match(html, /id="open-saves" hidden/);
       assert.match(html, /id="resume" hidden/);
       assert.match(html, />編集中の構成を再開</);
@@ -132,4 +153,108 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
   }
   assert.equal(feedbackFormId("production"), "aOB6Pv");
   assert.notEqual(feedbackFormId("development"), feedbackFormId("production"));
+});
+
+test("全職業の全体表示ボタンは固定ヘッダーに1つだけ置き、ツリー以外には表示しない", () => {
+  const styles = read("css/navigation.css");
+  assert.match(styles, /\.masthead\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/);
+  for (const { slug } of families) {
+    const html = read("pages/tree/" + slug + ".html");
+    const header = html.match(/<header class="masthead">([\s\S]*?)<\/header>/)?.[1] ?? "";
+    assert.equal(html.split('id="open-overview"').length - 1, 1, slug);
+    assert.match(header, /<button[^>]*id="open-overview"[^>]*aria-controls="tree-overview"[^>]*>/, slug);
+    assert.ok(header.indexOf('id="open-overview"') < header.indexOf('id="theme-toggle"'), slug);
+  }
+  for (const path of ["index.html", "pages/history.html", "pages/skills.html"]) {
+    assert.ok(!read(path).includes('id="open-overview"'), path);
+  }
+});
+
+test("全体表示の狭い行間でも接続線は隣の行に入り込まず、中間のカードを迂回する", async () => {
+  const { localDetour } = await load("tree/connection-geometry.js");
+  const from = { left:10, right:110, width:100, top:10, bottom:28 };
+  const to = { ...from, top:56, bottom:74 };
+  const tracks = new Map();
+  for (let n = 0; n < 4; n++) {
+    const path = localDetour(from, to, 10, tracks, 5);
+    assert.equal(path.length, 6);
+    assert.ok(path[1].y > 28 && path[1].y < 33);
+    assert.ok(path[2].x < from.left || path[2].x > from.right);
+    assert.ok(path[3].y > 51 && path[3].y < 56);
+  }
+});
+
+test("スマホの全体表示は7列と残りポイントを維持し、画面高に合わせてもタップ領域に下限を設ける", () => {
+  const css = read("css/tree.css").split("body:has(#tree-overview[open])")[1].split("@media (min-width: 60rem)")[0];
+  for (const rule of [
+    /--row-pitch:[^;]*100dvh[^;]*var\(--overview-jobs\)[^;]*var\(--overview-rows\)/,
+    /--row-height: clamp\(1\.75rem, [^;]*var\(--row-pitch\)/,
+    /--icon-size: clamp\(18px, [^;]*24px\)/,
+    /grid-template-columns: repeat\(7, minmax\(0, 1fr\)\)/,
+    /grid-auto-rows: var\(--row-height\)/,
+    /\.overview-balance\s*\{[^}]*display: block/,
+  ]) assert.ok(rule.test(css), String(rule));
+});
+
+test("ツリーのセーブ・ロードは文字で表示し、その他の操作は別にまとめる", () => {
+  for (const { slug } of families) {
+    const html = read("pages/tree/" + slug + ".html");
+    const header = html.match(/<header class="masthead">([\s\S]*?)<\/header>/)[1];
+    const panel = header.match(/<div id="more-panel"[\s\S]*?<\/div>/)[0];
+    const bar = header.replace(panel, "").replace(/<nav[\s\S]*?<\/nav>/, "");
+    for (const id of ["undo", "redo", "theme-toggle", "family-toggle"]) {
+      assert.ok(bar.includes('id="' + id + '"'), slug + " " + id);
+    }
+    for (const [id, label] of [["open-overview", "全体表示"], ["open-saves", "セーブ・ロード"], ["more-toggle", "その他の操作"]]) {
+      const button = bar.split('id="' + id + '"')[1].split("</button>")[0];
+      assert.ok(button.includes('aria-label="' + label + '"') && button.includes('title="' + label + '"'), slug);
+      if (id === "open-saves") {
+        assert.match(button, />セーブ<span[^>]*>・<\/span>ロード</, slug);
+        assert.doesNotMatch(button, /<svg/, slug);
+        continue;
+      }
+      assert.match(button, />\s*<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>\s*$/, slug);
+    }
+    assert.match(panel, /id="url-copy"[\s\S]*id="menu-backup"[\s\S]*id="reset"/, slug);
+    assert.equal(html.split('id="reset"').length, 2, slug);
+  }
+  for (const path of ["index.html", "pages/skills.html", "pages/history.html"]) {
+    const html = read(path);
+    assert.ok(!html.includes('id="reset"'), path);
+    assert.doesNotMatch(html, /id="(?:url-copy|share-status)"/, path);
+  }
+});
+
+test("セーブ・ロード・管理は共通の高さを使い、長い内容はタブの下だけでスクロールする", () => {
+  const css = read("css/dialogs.css");
+  assert.match(css, /#saves-dialog:has\(#save-body:not\(\[hidden\]\)\)\s*\{[^}]*\sheight:\s*min\([\d.]+rem,\s*calc\(100dvh - 2rem\)\)/);
+  assert.match(css, /#save-fields\s*\{[^}]*overflow-y:\s*auto/);
+  for (const path of ["index.html", "pages/skills.html", "pages/history.html",
+    ...families.map(({ slug }) => "pages/tree/" + slug + ".html")]) {
+    const dialog = read(path).split('id="saves-dialog"')[1].split("</dialog>")[0];
+    const [fixed, fields] = dialog.split('id="save-fields"');
+    assert.match(fixed, /id="saves-title"[\s\S]*id="save-modes"[\s\S]*id="mode-manage"/, path);
+    assert.match(fields, /id="save-filter"[\s\S]*id="save-slot"[\s\S]*id="save-memo"[\s\S]*id="slot-management"/, path);
+  }
+});
+
+test("保存画面の入口は文字で示し、セーブとロードのタブに逆向きの矢印を表示する", () => {
+  function icon(html, id) {
+    const button = html.split('id="' + id + '"')[1].split("</button>")[0];
+    assert.match(button, /<svg[^>]*aria-hidden="true"/, id);
+    return button.match(/<svg[^>]*>(.*?)<\/svg>/s)[1];
+  }
+  for (const path of ["index.html", "pages/skills.html", "pages/history.html",
+    ...families.map(({ slug }) => "pages/tree/" + slug + ".html")]) {
+    const html = read(path);
+    const trigger = html.split('id="open-saves"')[1].split("</button>")[0];
+    assert.doesNotMatch(trigger, /<svg/, path);
+    assert.match(trigger, path === "index.html" ? />保存した構成</ : />セーブ<span[^>]*>・<\/span>ロード</, path);
+    const save = icon(html, "mode-save"), load = icon(html, "mode-load");
+    assert.match(save, /M12 3v12/, path);
+    assert.match(load, /M12 15V3/, path);
+    assert.equal(save.split("M4 15")[1], load.split("M4 15")[1], path);
+    assert.match(load, /M4 15v4/, path);
+    if (path.includes("tree/")) assert.doesNotMatch(html, /しおりのアイコン/, path);
+  }
 });

@@ -1,14 +1,16 @@
 import { linkBuild, setupPlanSharing } from "../sharing/plan-sharing.js?view=url";
 import { element } from "../ui/ui-element.js";
 import { loadFamily } from "../shared/skill-data.js";
+import { setupOverview } from "./overview.js";
 import { setupConnections } from "./connections.js";
 import { createSkillCard, updateSkillCard } from "./skill-card.js";
 import { createSkillPreview } from "./skill-preview.js";
+import { createSaveState } from "./save-state.js";
 import { openDraft } from "./draft.js";
 import { createEditHistory } from "./edit-history.js";
 import { createPlanner } from "./plan.js?view=modules";
 import { setupSaveSlots } from "../storage/save-slots.js?view=modules";
-import { ensureJobNames, listSlots } from "../storage/shared-slots.js?view=modules";
+import { ensureJobNames, readSlot, slotNumber } from "../storage/shared-slots.js?view=modules";
 
 const family = await loadFamily(document.documentElement.dataset.job);
 const { skills, jobs } = family;
@@ -39,6 +41,12 @@ const readLevel = id => levels[id];
 const readPlan = () => encodePlan(levels, jobLimits);
 // A reset keeps the chosen JobLv. Restoring that exact state is not a new edit.
 let uneditedBuild = sharedPlan ? readPlan() : null;
+// Edits within one loaded plan share the current save destination. Loading or
+// resetting starts a separate context so Undo can restore the previous one.
+let saveContext = sharedPlan ? { sharedBuild: readPlan() } : {};
+const saveState = createSaveState({
+  family, readPlan, getContext: () => saveContext, emptyBuild: encodePlan(emptyPlan()), initial: drafts.initial, draftKey: drafts.key,
+});
 const preview = createSkillPreview({
   skills, jobs, cardById, readLevel, onChange: updateRelations, onJump: goToRequirement,
 });
@@ -59,15 +67,20 @@ function clearLink() {
 function saveDraft(overwrite = false) {
   clearLink();
   planError.textContent = "";
+  const build = readPlan();
+  const request = navigation;
   function failed() {
-    planError.textContent = "スキル構成を自動保存できませんでした。「共有・読み込み」から共有用URLをコピーしてください。";
+    if (request !== navigation) return;
+    saveState.autosave(build, "failed");
+    planError.textContent = "スキル構成を自動保存できませんでした。右上の「⋯」から「共有用URLをコピー」を選んでください。";
   }
   function finish(state) {
-    if (state === "superseded") return;
+    if (request !== navigation || state === "superseded") return;
+    saveState.autosave(build, state);
     conflict.hidden = state !== "conflict";
   }
   try {
-    const build = readPlan();
+    saveState.autosave(build, "pending");
     const result = drafts.save(build, overwrite, { editing: build !== uneditedBuild });
     if (typeof result === "string") finish(result);
     else result.then(finish, failed);
@@ -85,6 +98,8 @@ document.querySelector("#draft-use-other").addEventListener("click", () => {
   clearLink();
   if (planDiffers(plan)) recordEdit();
   ({ levels, jobLimits } = plan);
+  saveContext = {};
+  saveState.autosave(readPlan(), "saved");
   conflict.hidden = true;
   planError.textContent = "";
   update();
@@ -109,6 +124,7 @@ for (const [id, job] of jobs.entries()) {
       limitSelect.add(new Option(String(limit), String(limit)));
     }
     limitSelect.addEventListener("change", () => {
+      if (overview.open) return;
       const next = Number(limitSelect.value);
       if (next === jobLimits[id]) return;
       const nextLimits = [...jobLimits];
@@ -144,7 +160,20 @@ for (const [id, job] of jobs.entries()) {
   });
 }
 
+// Keep official slot positions, skipping only empty leading columns on overflow.
+for (const [index, { viewport, grid }] of jobViews.entries()) {
+  if (viewport.scrollWidth > viewport.clientWidth && layout[index].length) {
+    const first = Math.min(...layout[index].map(({ id }) => cardById[id].card.offsetLeft));
+    viewport.scrollLeft = Math.max(0, first - parseFloat(getComputedStyle(grid).paddingLeft));
+  }
+}
+
 const drawConnections = setupConnections({ tree, skills, layout, jobViews, cardById, activeSkill, readLevel });
+
+const overview = setupOverview({
+  skills, jobs, layout, columns, readLevel, onJump:goToRequirement, beforeOpen:preview.close,
+  readRemaining:() => pointUsage(levels, jobLimits).remaining,
+});
 
 function filterSkills() {
   preview.close();
@@ -192,6 +221,7 @@ function update() {
   undoButton.disabled = !edits.canUndo;
   redoButton.disabled = !edits.canRedo;
   resetButton.disabled = treeSkills.every(skill => levels[skill.id] === 0);
+  if (overview.open) overview.refresh();
   preview.refresh(selected);
   updateRelations();
 }
@@ -221,6 +251,7 @@ function selectSkill(id, showDetails) {
 }
 
 function applyLevel(id, next) {
+  if (overview.open) return;
   const result = changeLevel(levels, id, next, jobLimits);
   selected = id;
   if (result.error) {
@@ -239,30 +270,43 @@ function goToRequirement(id) {
   search.value = "";
   filterSkills();
   selectSkill(id, false);
-  cardById[id].card.scrollIntoView({ block: "center" });
+  cardById[id].card.scrollIntoView({ block: "center", inline: "center" });
   cardById[id].nameButton.focus({ preventScroll: true });
 }
 
 search.addEventListener("input", filterSkills);
 
 function recordEdit() {
-  edits.record({ levels, jobLimits });
+  edits.record({ levels, jobLimits, saveContext });
 }
 
 function moveThroughHistory(move) {
-  const plan = move({ levels, jobLimits });
+  if (overview.open) return;
+  const plan = move({ levels, jobLimits, saveContext });
   if (!plan) return;
-  ({ levels, jobLimits } = plan);
+  ({ levels, jobLimits, saveContext } = plan);
   saveDraft();
   update();
 }
 
 undoButton.addEventListener("click", () => moveThroughHistory(edits.undo));
 redoButton.addEventListener("click", () => moveThroughHistory(edits.redo));
+window.addEventListener("keydown", event => {
+  if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.isComposing ||
+      event.defaultPrevented || event.target.isContentEditable ||
+      event.target.closest?.('input, textarea, select, [role="textbox"]') || document.querySelector("dialog[open]")?.open) return;
+  const key = event.key.toLowerCase();
+  if ((key === "z" && !undoButton.disabled) || (key === "y" && !redoButton.disabled)) {
+    event.preventDefault();
+    moveThroughHistory(key === "z" ? edits.undo : edits.redo);
+  }
+});
 resetButton.addEventListener("click", () => {
+  if (overview.open) return;
   recordEdit();
   levels = emptyPlan();
   uneditedBuild = readPlan();
+  saveContext = { resetBuild: uneditedBuild };
   saveDraft();
   update();
 });
@@ -272,28 +316,27 @@ function planDiffers(plan) {
     jobLimits.some((limit, id) => limit !== plan.jobLimits[id]);
 }
 
-function restoreSavedPlan(build) {
+function restoreSavedPlan(build, origin) {
   const plan = decodePlan(build);
   if (!plan) return false;
   if (planDiffers(plan)) recordEdit();
   ({ levels, jobLimits } = plan);
+  saveContext = { origin };
   uneditedBuild = readPlan();
   saveDraft();
   update();
   return true;
 }
 
-setupSaveSlots({
+const { restoreSlot } = setupSaveSlots({
   family,
+  getSaveContext: () => saveContext,
   readPlan,
   restorePlan: restoreSavedPlan,
+  saveState,
 });
 
-setupPlanSharing({
-  job: family.slug,
-  readPlan,
-  restorePlan: restoreSavedPlan,
-});
+setupPlanSharing({ job: family.slug, readPlan });
 
 async function readLocation(initial = false) {
   const request = ++navigation;
@@ -301,13 +344,12 @@ async function readLocation(initial = false) {
   planError.textContent = "";
   if (!hash) return;
   if (hash.startsWith("#slot=")) {
-    const number = /^#slot=[1-9][0-9]*$/.test(hash) ? Number(hash.slice(6)) : NaN;
+    const number = slotNumber(hash.slice(6));
     history.replaceState(history.state, "", location.pathname + location.search);
     try {
       await ensureJobNames();
       if (navigation !== request || location.hash) return;
-      const record = listSlots().find(item => item.n === number)?.record;
-      if (record?.job !== family.slug || !restoreSavedPlan(record.build)) {
+      if (!number || !restoreSlot(readSlot(number))) {
         planError.textContent = "この保存枠のスキル構成を読み込めませんでした。";
       }
     } catch {
@@ -327,8 +369,11 @@ async function readLocation(initial = false) {
     uneditedBuild = readPlan();
     update();
   }
+  saveContext = { sharedBuild: readPlan() };
+  saveState.render();
 }
 
 window.addEventListener("hashchange", () => readLocation());
+saveState.render();
 update();
 readLocation(true);

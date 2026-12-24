@@ -89,13 +89,10 @@ export function renderPages(output, environment, check = false, extraFooter = ()
   function add(path, page, title, description, job, extra) {
     const root = path.includes("/") ? "../".repeat(path.split("/").length - 1) : "./";
     const home = page === "home";
-    const shortcuts = render("partials/shortcuts", {
-      saveVisibility: home ? " hidden" : "",
-      saveLabel: home ? '保存した構成<span id="slot-count"></span>' : "セーブ・ロード",
-      shareLabel: home ? "共有URLを<wbr>読み込む" : page === "tree" ? "共有・読み込み" : "URLから読み込む",
-      shareIcon: home
-        ? '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/>'
-        : '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.5 6.4-4M9 13.5l6.4 4"/>',
+    const saveButton = render("partials/save-button", {
+      saveAttributes: home ? " hidden" : ' aria-label="セーブ・ロード" title="セーブ・ロード"',
+      saveLabel: home ? '<span>保存した構成<span id="slot-count"></span></span>'
+        : '<span>セーブ<span class="save-separator">・</span>ロード</span>',
     });
     const data = ["data/jobs.json"];
     if (job) {
@@ -114,8 +111,13 @@ export function renderPages(output, environment, check = false, extraFooter = ()
       skillsCurrent: page === "skills" ? ' aria-current="page"' : "",
       official: escapeHTML(job?.official ?? "https://rotool.gungho.jp/character_skill_tree/"),
       menu: menu(groups, root, job?.slug),
-      controls: home ? "" : render("partials/controls", { shortcuts, actions: job ? render("partials/actions") : "" }),
-      content: extra ? extra.body(root) : home ? render("pages/home", { shortcuts, careers: careerCards(groups) }) : render("pages/" + page),
+      menuShare: job ? render("partials/share-button") : "",
+      menuReset: job ? render("partials/reset-button") : "",
+      controls: home ? "" : render("partials/controls", {
+        saveButton, actions: job ? render("partials/actions") : "", overview: job ? render("partials/overview-button") : "",
+      }),
+      content: extra ? extra.body(root) : home ? render("pages/home", { saveButton, careers: careerCards(groups) })
+        : render("pages/" + page, { jobName: job ? escapeHTML(job.name) : "" }),
       dialogs: render("partials/dialogs"),
     }));
   }

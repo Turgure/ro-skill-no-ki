@@ -2,14 +2,14 @@
 import argparse
 import json
 import re
-import sqlite3
 from collections import defaultdict
 from pathlib import Path
 
+from skill_db import DATABASE, snapshot, validate
+from review_db import check_actions
 from skill_rules import add_ap, classify, read_requirements, rule_masters
 
 ROOT = Path(__file__).resolve().parents[1]
-DATABASE = ROOT / "source" / "ro-skills.sqlite3"
 SITE = ROOT / "dist" if (ROOT / "dist").is_dir() else ROOT
 
 def masters(db):
@@ -222,12 +222,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated JSON or icons differ")
     args = parser.parse_args()
-    connection = sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)
-    try:
-        connection.execute("BEGIN")
+    if not args.check:
+        check_actions()
+    with snapshot(DATABASE) as connection:
+        validate(connection)
         outputs = generate(connection)
-    finally:
-        connection.close()
     for name, obj in outputs.items():
         path = SITE / name
         content = obj if isinstance(obj, bytes) else (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode()

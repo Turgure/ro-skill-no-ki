@@ -1,0 +1,1 @@
+            <button type="button" id="reset" disabled aria-label="スキル構成をリセット"><svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 7 7-9 9H7l-5-5 11-11ZM6 11l7 7m-2 2h10"/></svg>スキル構成をリセット</button>

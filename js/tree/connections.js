@@ -20,12 +20,13 @@ function connectionColors() {
   };
 }
 
-export function setupConnections({ tree, skills, layout, jobViews, cardById, activeSkill, readLevel }) {
-  const crossCanvas = document.querySelector("#cross-connections");
+export function setupConnections({ tree, skills, layout, jobViews, cardById, activeSkill, readLevel,
+  crossCanvas = document.querySelector("#cross-connections") }) {
   const crossRequirements = skills.filter(skill => !skill.free).flatMap(child => child.prerequisites
     .filter(([parentId]) => !skills[parentId].free && skills[parentId].job !== child.job)
     .map(([parentId, required]) => ({ parentId, childId: child.id, required })));
   let crossFrame = 0;
+  let minRowGap;
 
   let palette = connectionColors();
   window.addEventListener("themechange", () => {
@@ -62,6 +63,7 @@ export function setupConnections({ tree, skills, layout, jobViews, cardById, act
 
   function drawConnections() {
     const focus = activeSkill();
+    minRowGap = Infinity;
     for (const [job, view] of jobViews.entries()) {
       if (view.group.hidden) continue;
       const { viewport, grid, canvas } = view;
@@ -80,6 +82,8 @@ export function setupConnections({ tree, skills, layout, jobViews, cardById, act
       const paths = [];
       const styles = getComputedStyle(grid);
       const gap = parseFloat(styles.columnGap);
+      const rowGap = parseFloat(styles.rowGap) || Infinity;
+      minRowGap = Math.min(minRowGap, rowGap);
       const tracks = new Map();
       const rects = new Map();
       for (const { id } of layout[job]) {
@@ -94,7 +98,7 @@ export function setupConnections({ tree, skills, layout, jobViews, cardById, act
           if (!from) continue;
           const a = cardEdge(from, to), b = cardEdge(to, from);
           const points = clearSegment(a, b, rects.values(), segments, from, to)
-            ? [a, b] : localDetour(from, to, gap, tracks);
+            ? [a, b] : localDetour(from, to, gap, tracks, rowGap);
           const path = new Path2D();
           path.moveTo(points[0].x, points[0].y);
           for (let i = 1; i < points.length; i++) {
@@ -219,7 +223,7 @@ export function setupConnections({ tree, skills, layout, jobViews, cardById, act
     const tracks = new Map();
     function offset(point, rail) {
       const lane = reserveLane(tracks, Math.round(point.y), point.x, rail);
-      return 2 + 9 * lane / (lane + 2);
+      return (2 + 9 * lane / (lane + 2)) * Math.min(1, minRowGap / 14);
     }
     for (const branch of ordered) {
       branch.exit = branch.from.y + offset(branch.from, branch.rail);

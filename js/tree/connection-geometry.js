@@ -58,7 +58,7 @@ export function reserveLane(tracks, key, a, b) {
   return lane;
 }
 
-export function localDetour(from, to, gap, tracks) {
+export function localDetour(from, to, gap, tracks, rowGap = Infinity) {
   const x1 = from.left + from.width / 2;
   const x2 = to.left + to.width / 2;
   const right = x2 > x1;
@@ -67,7 +67,7 @@ export function localDetour(from, to, gap, tracks) {
   const add = (x, y) => points.push({ x, y });
   function rowOffset(edge, a, b) {
     const lane = reserveLane(tracks, "row" + Math.round(edge), a, b);
-    return 5 + 6 * lane / (lane + 2);
+    return (5 + 6 * lane / (lane + 2)) * Math.min(1, rowGap / 14);
   }
   if (sameRow) {
     const y = from.top - rowOffset(from.top, x1, x2);
@@ -81,7 +81,7 @@ export function localDetour(from, to, gap, tracks) {
     const start = below ? from.bottom : from.top;
     const end = below ? to.top : to.bottom;
     add(x1, start);
-    if (Math.abs(end - start) > 40) {
+    if (Math.abs(end - start) > Math.min(40, rowGap + 1)) {
       const middle = right ? from.right + gap / 2 : from.left - gap / 2;
       const lane = reserveLane(tracks, "col" + Math.round(middle), start, end);
       const spread = (lane % 2 ? 1 : -1) * Math.ceil(lane / 2);

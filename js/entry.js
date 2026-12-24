@@ -3,6 +3,9 @@ import { setupFamilyMenu } from "./ui/family-menu.js";
 
 setupFeedback();
 setupFamilyMenu();
+import("./storage/backup-dialog.js").then(({ setupBackup }) => {
+  setupBackup(() => window.dispatchEvent(new Event("saveschange")));
+});
 
 const page = document.documentElement.dataset.page;
 if (page === "tree") {
@@ -18,7 +21,6 @@ if (page === "tree") {
       document.querySelector(".site-layout").setAttribute("aria-busy", "false");
     });
 } else {
-  import("./sharing/plan-sharing.js?view=url").then(module => module.setupPlanSharing());
   import("./storage/save-slots.js?view=modules").then(module => module.setupSaveSlots());
   if (page === "home") {
     import("./ui/home-resume.js").then(module => module.setupResume());

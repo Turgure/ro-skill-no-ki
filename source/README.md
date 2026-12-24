@@ -14,9 +14,13 @@
 
 ## 動作を確認する
 
-Node.js 24 と Python 3 を使います。追加パッケージは不要です。公開版のファイルを取得したら、次のコマンドで生成物と原本の一致を確認し、自動テストを実行できます。
+Node.js 24 と Python 3.12 を使います。追加パッケージは不要です。クローン直後は次の順に生成・照合・テストしてください。
 
 ```sh
+export APP_ENV=production
+python3 -B tests/test_skill_db.py
+python3 -B scripts/export-skills.py
+node scripts/render-pages.mjs
 python3 -B scripts/export-skills.py --check
 node scripts/render-pages.mjs --check
 node scripts/test-site.mjs . production
@@ -28,16 +32,27 @@ node scripts/test-site.mjs . production
 
 ## データや画面を更新する
 
-SQLiteを編集するときは、接続時に `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。編集後は、データとアイコン、HTMLの順に再生成します。
+SQLiteを編集するときは、接続時に `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。編集後は上のコマンドを再実行します。
 
-```sh
-python3 -B scripts/export-skills.py
-node scripts/render-pages.mjs
-```
+GitではSQLite、テンプレート、職業画像の対応表、スクリプト、スタイル、画像、テストを管理します。生成した `index.html`、`pages/`、`data/`、`view-data/` はコミットしません。画像が変わった場合は画像の差分も確認してください。
 
-「動作を確認する」の3コマンドを再実行します。差分を確認し、変更した原本と生成物を一緒にコミットします。
+## GitHub Pagesへの反映
+
+`release/**` と `main` 向けのPRでは、GitHub Actionsがマージ予定の原本から空の `_site/` に本番用のJSONとHTMLを生成し、整合性チェックと全件テストを行います。PRからは公開しません。`main` への反映時にもう一度生成・検証し、成功した同じ成果物をGitHub Pagesで公開します。Pagesの公開元は GitHub Actions を使用します。
 
 **保存データと共有用URLの互換性**　スキルを移動しても、職業系統ごとの `tree_slots.planner_id` は維持してください。新しいスキルには末尾の番号を割り当てます。画面上の位置と保存用の番号は別々に管理します。
+
+## SQLiteの変更レビュー
+
+GitHub Actions の実行結果で Summary → SQLite 変更レポート を開きます。PRは取り込み先とマージ予定のDB、mainへのpushは第1親と反映後のDBを比較します。既存の生成ステップで最初の書き出し前に実行し、同じ内容をログにも出します。各テーブルの主キーで追加・更新・削除を集計し、更新した列の変更前後を表示します。主キーの変更は削除と追加に分かれます。
+
+明細は先頭100件です。長文は先頭部分とハッシュ、画像はサイズとハッシュで表示します。省略された明細は元のDBを直接比較してください。ローカルでは、次のように取得済みの比較元DBを指定します。
+
+```sh
+python3 -B scripts/review_db.py --base /path/to/base.sqlite3
+```
+
+`--base` を省略すると現行DBだけを検査します。SQLiteの破損、外部キー、前提条件の循環と必要Lv、JobLv、消費量、ツリー分類、保存用番号を検査します。レベル行は、習得上限と異なる場合があるため、保存済みの公式表の見出しと照合します。比較元がある場合は既存スキルの保存用番号の変更・削除も検出します。検査に失敗すると生成・公開を中止します。テストはメモリ上のコピーを使います。
 
 ## SQLiteのテーブル
 

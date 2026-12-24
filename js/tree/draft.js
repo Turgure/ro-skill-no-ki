@@ -49,5 +49,5 @@ export function openDraft(familyId, slug = familyId) {
     return plan;
   }
 
-  return { initial: baseline, save, acceptOther };
+  return { key, initial: baseline, save, acceptOther };
 }

@@ -9,7 +9,8 @@ const testDir = join(base, "tests");
 const testFiles = () => readdirSync(testDir, { recursive: true }).filter(f => f.endsWith(".test.mjs")).sort();
 
 export function testAssets() {
-  const assets = [join("scripts", "test-site.mjs"), join("tests", "fixture.mjs"), ...testFiles().map(f => join("tests", f))];
+  const assets = [join("scripts", "test-site.mjs"), join("tests", "fixture.mjs"),
+    join("tests", "test_skill_db.py"), ...testFiles().map(f => join("tests", f))];
   for (const path of assets) {
     if (!lstatSync(join(base, path)).isFile()) throw new Error("テストに通常ファイルを指定してください " + path);
   }

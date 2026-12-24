@@ -6,15 +6,16 @@
     </a>
     <div class="job-toolbar">
       <h2 id="job-selection">職業選択</h2>
-      <div class="start-actions">
-{{shortcuts}}
-      </div>
+{{saveButton}}
     </div>
     <div class="career-groups">
 {{careers}}
     </div>
     <section class="home-saves" aria-labelledby="saved-title">
-      <h2 id="saved-title">保存したスキル構成 <small id="saved-count"></small></h2>
+      <div class="saved-heading">
+        <h2 id="saved-title">保存したスキル構成 <small id="saved-count"></small></h2>
+        <select id="saved-filter" aria-label="保存した構成を職業で絞り込む" hidden></select>
+      </div>
       <p id="saved-note" role="status"></p>
       <button id="saved-retry" type="button" hidden>保存枠を再読み込み</button>
       <ul id="saved-list"></ul>

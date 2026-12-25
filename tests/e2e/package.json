@@ -1,0 +1,14 @@
+{
+  "name": "ro-skill-no-ki",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "test": "cd ../.. && node scripts/test-site.mjs out development",
+    "coverage": "cd ../.. && node scripts/test-site.mjs out development --coverage",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium webkit",
+    "e2e:report": "playwright show-report"
+  },
+  "devDependencies": { "@playwright/test": "1.66.1" }
+}

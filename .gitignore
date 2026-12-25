@@ -1,10 +1,12 @@
 /out/
 /_site/
-/dist/index.html
-/dist/pages/
-/dist/data/
-/dist/view-data/
+/dist/
 /index.html
 /pages/
 /data/
 /view-data/
+
+node_modules/
+playwright-report/
+test-results/
+coverage/

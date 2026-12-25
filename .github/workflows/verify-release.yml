@@ -20,7 +20,7 @@ jobs:
     env:
       NODE_MAJOR: '24'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out the event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,21 +60,48 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir _site
-          cp -R css images js scripts source tests README.md _site/
+          node scripts/stage-site.mjs
           test -z "$(find _site -type l -print -quit)"
-          (
-            cd _site
-            python3 -B scripts/export-skills.py
-            node scripts/render-pages.mjs
-            python3 -B scripts/export-skills.py --check
-            node scripts/render-pages.mjs --check
-          )
           node scripts/test-site.mjs _site production
           git diff --exit-code --quiet HEAD --
           cd _site
           digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
           echo "site_sha256=$digest"
+          echo "$digest" > "$RUNNER_TEMP/site.sha256"
+      - name: Install Playwright browsers
+        working-directory: tests/e2e
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Run Playwright on the tested Pages artifact
+        env:
+          PW_SITE_DIR: _site
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix tests/e2e run e2e -- --reporter=list,json
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { stats, suites } = JSON.parse(readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          function tests(suite) {
+            return [...(suite.specs ?? []).flatMap(spec => spec.tests), ...(suite.suites ?? []).flatMap(tests)];
+          }
+          const results = suites.flatMap(tests);
+          for (const project of ['desktop', 'android', 'iphone']) {
+            const count = results.filter(test => test.projectName === project && test.results.at(-1)?.status === 'passed').length;
+            if (!count) throw new Error('No passing tests for ' + project);
+            console.log(project + '=' + count);
+          }
+          if (stats.skipped || stats.unexpected || stats.flaky || stats.expected !== results.length)
+            throw new Error('Incomplete Playwright run');
+          console.log('playwright_passed=' + stats.expected);
+          JS
+          git diff --exit-code --quiet HEAD --
+          cd _site
+          test -z "$(find . -type l -print -quit)"
+          digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
+          test "$digest" = "$(cat "$RUNNER_TEMP/site.sha256")"
       - name: Upload tested Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

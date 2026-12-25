@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 const templates = join(project, "source/templates");
-const site = existsSync(join(project, "dist")) ? join(project, "dist") : project;
+const site = join(project, process.argv.includes("--site") ? "_site" : "dist");
 
 function escapeHTML(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -44,18 +44,18 @@ const pageStyles = {
 
 function stylesheets(page, root) {
   const styles = ["base", "navigation", "dialogs", "feedback", ...(pageStyles[page] ?? [])];
-  return styles.map(name => `  <link rel="stylesheet" href="${root}css/${name}.css${name === "dialogs" ? "?view=url" : ""}">`).join("\n");
+  return styles.map(name => `  <link rel="stylesheet" href="${root}assets/css/${name}.css${name === "dialogs" ? "?view=url" : ""}">`).join("\n");
 }
 
-function careerCards(groups) {
+function careerCards(groups, output) {
   const portraits = JSON.parse(readFileSync(join(project, "source/config/job-portraits.json"), "utf8"));
   const sections = [];
   for (const careers of groups.values()) {
     const cards = careers.map(({ slug, name, route }) => {
       const portrait = portraits[slug];
-      if (!portrait || !existsSync(join(site, "images/jobs", portrait))) throw new Error("Missing portrait: " + slug);
+      if (!portrait || !existsSync(join(output, "assets/images/jobs", portrait))) throw new Error("Missing portrait: " + slug);
       return `<a class="career" href="pages/tree/${slug}.html">
-          <img src="images/jobs/${portrait}" alt="" width="100" height="100">
+          <img src="assets/images/jobs/${portrait}" alt="" width="100" height="100">
           <span><strong>${escapeHTML(name)}</strong><small>${escapeHTML(route.join(" › "))}</small></span>
         </a>`;
     });
@@ -96,10 +96,10 @@ export function renderPages(output, environment, check = false, extraFooter = ()
     });
     const data = ["data/jobs.json"];
     if (job) {
-      const layout = "view-data/trees/" + job.slug + ".json?v=rules";
+      const layout = "data/view/trees/" + job.slug + ".json?v=rules";
       data.push("data/jobs/" + job.slug + ".json", layout);
     } else if (page === "skills") {
-      data.push("view-data/catalog.json?v=rules", "data/skill-users.json", "data/skill-categories.json");
+      data.push("data/view/catalog.json?v=rules", "data/skill-users.json", "data/skill-categories.json");
     }
     pages.set(path, render("layout", {
       root, environment, page, styles: stylesheets(page, root), extraFooter: extraFooter(root),
@@ -116,7 +116,7 @@ export function renderPages(output, environment, check = false, extraFooter = ()
       controls: home ? "" : render("partials/controls", {
         saveButton, actions: job ? render("partials/actions") : "", overview: job ? render("partials/overview-button") : "",
       }),
-      content: extra ? extra.body(root) : home ? render("pages/home", { saveButton, careers: careerCards(groups) })
+      content: extra ? extra.body(root) : home ? render("pages/home", { saveButton, careers: careerCards(groups, output) })
         : render("pages/" + page, { jobName: job ? escapeHTML(job.name) : "" }),
       dialogs: render("partials/dialogs"),
     }));
@@ -151,6 +151,6 @@ export function renderPages(output, environment, check = false, extraFooter = ()
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const environment = process.env.APP_ENV ?? (site === project ? "production" : "development");
+  const environment = process.env.APP_ENV ?? (process.argv.includes("--site") ? "production" : "development");
   renderPages(site, environment, process.argv.includes("--check"));
 }

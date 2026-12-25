@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const root = resolve(process.env.RO_TEST_ROOT || "dist");
-export const load = path => import(new URL(path, pathToFileURL(resolve(root, "js/entry.js"))));
+export const load = path => import(new URL(path, pathToFileURL(resolve(root, "assets/js/entry.js"))));
 export const read = name => readFileSync(resolve(root, name), "utf8");
 export const requests = [];
 export const storage = new Map();

@@ -10,7 +10,6 @@ from review_db import check_actions
 from skill_rules import add_ap, classify, read_requirements, rule_masters
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "dist" if (ROOT / "dist").is_dir() else ROOT
 
 def masters(db):
     jobs = {key: dict(name=name, official=url) for key, name, url in
@@ -191,16 +190,16 @@ def generate(db):
             position.update(card)
             if "apTypeId" in skills[code]:
                 position["apTypeId"] = skills[code]["apTypeId"]
-        outputs[f"view-data/trees/{slug}.json"] = layout
+        outputs[f"data/view/trees/{slug}.json"] = layout
     other = []
     for code, label in outside.items():
         card = dict(summary(code), userIds=users[code])
         if label is not None:
             card["label"] = label
         other.append(card)
-    outputs["view-data/catalog.json"] = dict(families=families, outside=other)
+    outputs["data/view/catalog.json"] = dict(families=families, outside=other)
     # Search needs the text only. Fetch level tables and recipes on demand.
-    outputs["view-data/search.json"] = {
+    outputs["data/view/search.json"] = {
         code: " ".join(value or "" for value in (
             info["description"], info["effects"], info["officialText"]["requirements"],
             info["officialText"]["type"]))
@@ -214,40 +213,48 @@ def generate(db):
     for code, image in icons.items():
         if not re.fullmatch(r"[A-Za-z0-9_]+", code) or not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError(f"Invalid skill icon: {code}")
-        outputs[f"images/skills/{code}.png"] = image
+        outputs[f"assets/images/skills/{code}.png"] = image
     return outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated JSON or icons differ")
+    parser.add_argument("--site", action="store_true", help="write Pages outputs to _site")
     args = parser.parse_args()
+    site = ROOT / ("_site" if args.site else "dist")
     if not args.check:
         check_actions()
     with snapshot(DATABASE) as connection:
         validate(connection)
         outputs = generate(connection)
-    for name, obj in outputs.items():
-        path = SITE / name
-        content = obj if isinstance(obj, bytes) else (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-        if path.exists() and path.read_bytes() == content:
-            continue
-        if args.check:
-            raise SystemExit(f"Regenerate {name}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
-    for folder, pattern in (("data/jobs", "*.json"), ("data/skills", "*.json"),
-                            ("view-data/trees", "*.json"), ("images/skills", "*.png")):
-        for path in (SITE / folder).rglob(pattern):
-            if path.relative_to(SITE).as_posix() not in outputs:
-                if args.check:
-                    raise SystemExit(f"Obsolete output: {path}")
-                path.unlink()
+    # Keep the tracked icons in sync during development. A Pages build only checks them.
+    for destination in (site, ROOT / "source"):
+        for name, obj in outputs.items():
+            if destination != site and not name.startswith("assets/images/skills/"):
+                continue
+            path = destination / name
+            content = obj if isinstance(obj, bytes) else (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+            if path.exists() and path.read_bytes() == content:
+                continue
+            if args.check or (args.site and destination != site):
+                raise SystemExit(f"Regenerate {path}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        folders = [("assets/images/skills", "*.png")]
+        if destination == site:
+            folders.extend([("data/jobs", "*.json"), ("data/skills", "*.json"), ("data/view/trees", "*.json")])
+        for folder, pattern in folders:
+            for path in (destination / folder).rglob(pattern):
+                if path.relative_to(destination).as_posix() not in outputs:
+                    if args.check or (args.site and destination != site):
+                        raise SystemExit(f"Obsolete output: {path}")
+                    path.unlink()
     for name in ("data/catalog/index.json", "data/catalog/details.json"):
-        if (SITE / name).exists():
+        if (site / name).exists():
             if args.check:
                 raise SystemExit(f"Obsolete output: {name}")
-            (SITE / name).unlink()
+            (site / name).unlink()
 
 
 if __name__ == "__main__":

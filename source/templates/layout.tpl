@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <meta name="theme-color" content="#101c22">
   <meta name="description" content="{{description}}">
-  <link rel="icon" href="{{root}}images/site/favicon.ico?v=skill-nodes" sizes="16x16 32x32 48x48">
-  <link rel="apple-touch-icon" href="{{root}}images/site/site-icon.png?v=skill-nodes">
+  <link rel="icon" href="{{root}}assets/images/site/favicon.ico?v=skill-nodes" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="{{root}}assets/images/site/site-icon.png?v=skill-nodes">
   <title>{{title}}</title>
-  <script src="{{root}}js/ui/theme.js?view=toolbar"></script>
+  <script src="{{root}}assets/js/ui/theme.js?view=toolbar"></script>
 {{styles}}
   <link rel="preload" href="{{root}}data/families.json" as="fetch" crossorigin>
-  <script src="{{root}}js/entry.js?view=url" type="module"></script>
+  <script src="{{root}}assets/js/entry.js?view=url" type="module"></script>
 {{preload}}</head>
 <body>
   <header class="masthead">
@@ -32,7 +32,7 @@
             <a class="menu-db-link official-menu-link" id="official-tree" href="{{official}}" target="_blank" rel="noopener noreferrer">公式スキルツリー<svg class="tool-icon " aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L10 14M10 6H4v14h14v-6"/></svg></a>
           </nav>
         </div>
-        <h1><a href="{{root}}" title="職業選択へ戻る"><img class="brand-icon" src="{{root}}images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt=""><span class="site-name">すきるの樹</span></a>{{familyTitle}}</h1>
+        <h1><a href="{{root}}" title="職業選択へ戻る"><img class="brand-icon" src="{{root}}assets/images/site/site-icon.png?v=skill-nodes" width="32" height="32" alt=""><span class="site-name">すきるの樹</span></a>{{familyTitle}}</h1>
       </div>
 {{controls}}      <div class="more-actions">
         <button type="button" class="menu-toggle" id="more-toggle" aria-label="その他の操作" title="その他の操作" aria-controls="more-panel" aria-expanded="false">

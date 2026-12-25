@@ -6,35 +6,39 @@
 
 | 変更したい内容 | 編集する場所 | 反映先 |
 | --- | --- | --- |
-| 職業、スキル、習得条件、配置、アイコン | `source/ro-skills.sqlite3` | `data/`、`view-data/`、`images/skills/` |
+| 職業、スキル、習得条件、配置、アイコン | `source/ro-skills.sqlite3` | `data/`、`assets/images/skills/` |
 | 共通レイアウト・ページ本文・共通部品 | `source/templates/` | `index.html`、`pages/` |
 | 職業画像の割り当て | `source/config/job-portraits.json` | 職業選択画面 |
-| 表示や操作、スキル計算 | `css/`、`js/` | 各画面から直接読み込み |
+| 表示や操作、スキル計算 | `source/assets/css/`、`source/assets/js/` | `assets/css/`、`assets/js/` |
+| 職業画像とサイト画像 | `source/assets/images/` | `assets/images/` |
+| ブラウザテスト | `tests/e2e/` | 設定・パッケージを含めて配信対象外 |
 | 自動テスト | `tests/` | `scripts/test-site.mjs` で実行 |
 
 ## 動作を確認する
 
-Node.js 24 と Python 3.12 を使います。追加パッケージは不要です。クローン直後は次の順に生成・照合・テストしてください。
+Node.js 24 と Python 3.12 を使います。次の生成と基本テストには追加パッケージが不要です。リポジトリ直下で実行してください。前回の `_site/` が残っている場合は退避してください。
 
 ```sh
+set -e
 export APP_ENV=production
 python3 -B tests/test_skill_db.py
-python3 -B scripts/export-skills.py
-node scripts/render-pages.mjs
-python3 -B scripts/export-skills.py --check
-node scripts/render-pages.mjs --check
-node scripts/test-site.mjs . production
+node scripts/stage-site.mjs
+node scripts/test-site.mjs _site production
 ```
 
 自動テストでは、スキルの前提条件とポイント計算、共有用URLの読み戻し、保存の競合、通信障害時の表示などを確認します。サンプルデータとメモリ上の保存領域を使い、外部サービスへの送信は行いません。失敗・スキップ・必須ファイルの欠落があれば終了コードは非ゼロになります。
 
-開発用の配信ファイルだけを検証する場合は、そのルートで `node scripts/test-site.mjs . development` を実行します。データや画面を再生成する場合は、原本と生成スクリプトを含むリポジトリを使ってください。
+ブラウザテストは `tests/e2e/README.md` の手順を参照してください。npm の作業ディレクトリは `tests/e2e/` です。
+
+`stage-site.mjs` は `_site/` の作成、素材の配置、JSON・画像・HTMLの生成と照合を順に実行します。生成後の再照合はリポジトリ直下で `python3 -B scripts/export-skills.py --site --check` と `APP_ENV=production node scripts/render-pages.mjs --site --check` を実行します。テストもリポジトリ直下から実行してください。
+
+本番配信は `assets/`、`data/`、`pages/`、`index.html` に限定します。SQLite、テンプレート、テスト、生成スクリプト、READMEはGitHubの原本にだけ含めます。
 
 ## データや画面を更新する
 
 SQLiteを編集するときは、接続時に `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。編集後は上のコマンドを再実行します。
 
-GitではSQLite、テンプレート、職業画像の対応表、スクリプト、スタイル、画像、テストを管理します。生成した `index.html`、`pages/`、`data/`、`view-data/` はコミットしません。画像が変わった場合は画像の差分も確認してください。
+GitではSQLite、テンプレート、職業画像の対応表、スクリプト、スタイル、画像、テストを管理します。生成した `index.html`、`pages/`、`data/` はコミットしません。画像が変わった場合は画像の差分も確認してください。
 
 ## GitHub Pagesへの反映
 
@@ -113,15 +117,17 @@ python3 -B scripts/review_db.py --base /path/to/base.sqlite3
 
 ## サイト用の索引
 
-`view-data/trees/<slug>.json` はツリー配置（slot）と保存・共有用の番号（saveIndex）、`view-data/catalog.json` はスキルDB用の一覧と表示順を持ちます。どちらにも初期表示に必要な名前や最大Lv、詳細データの参照先（group）を含めます。
+`data/view/trees/<slug>.json` はツリー配置（slot）と保存・共有用の番号（saveIndex）、`data/view/catalog.json` はスキルDB用の一覧と表示順を持ちます。どちらにも初期表示に必要な名前や最大Lv、詳細データの参照先（group）を含めます。
 
-ツリーの初期表示では職業別の習得条件と配置を読み込みます。詳細表示時には `data/skills/<group>.json` を読み込み、同一ページ内で再利用します。スキルDBのキーワード検索では初回に説明文などの検索用索引 `view-data/search.json` を読み込みます。取得できない間も名前・ID・使用者で検索でき、画面から再試行できます。
+ツリーの初期表示では職業別の習得条件と配置を読み込みます。詳細表示時には `data/skills/<group>.json` を読み込み、同一ページ内で再利用します。スキルDBのキーワード検索では初回に説明文などの検索用索引 `data/view/search.json` を読み込みます。取得できない間も名前・ID・使用者で検索でき、画面から再試行できます。
 
 ## 画面の構成
 
 共通レイアウトは `source/templates/layout.tpl`、各画面の本文は `source/templates/pages/`、共通部品は `source/templates/partials/` にあります。職業画像の対応表は `source/config/job-portraits.json` です。
 
-`css/` は機能別に分け、`scripts/render-pages.mjs` でページごとに必要なスタイルを指定します。`js/entry.js` は各画面の起動、`js/shared/` はデータ取得とパス解決、`js/ui/` は共通の画面操作を担当します。ツリーの編集履歴・自動保存・描画は `js/tree/`、保存枠は `js/storage/`、共有用URLは `js/sharing/`、スキルDBの検索は `js/catalog/` で管理します。
+配信時は `source/assets/` の中身が`assets/` に配置されます。以下は配信時のパスです。
+
+`assets/css/` は機能別に分け、`scripts/render-pages.mjs` でページごとに必要なスタイルを指定します。`assets/js/entry.js` は各画面の起動、`assets/js/shared/` はデータ取得とパス解決、`assets/js/ui/` は共通の画面操作を担当します。ツリーの編集履歴・自動保存・描画は `assets/js/tree/`、保存枠は `assets/js/storage/`、共有用URLは `assets/js/sharing/`、スキルDBの検索は `assets/js/catalog/` で管理します。
 
 ## 参考　SQLiteへの移行時に確認した内容
 

@@ -121,8 +121,8 @@ def check_actions():
     if os.environ.get("GITHUB_EVENT_NAME") not in {"pull_request", "push"}:
         return
     workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
-    if DATABASE != workspace / "_site/source/ro-skills.sqlite3":
-        raise ValueError("Actionsの検証対象は _site のSQLiteを指定してください")
+    if DATABASE != workspace / "source/ro-skills.sqlite3":
+        raise ValueError("Actionsの検証対象はチェックアウトした原本のSQLiteを指定してください")
     # verify-release.yml checks HEAD and the parents before this step (fetch-depth: 2).
     parent = subprocess.check_output(["git", "rev-parse", "HEAD^1"], cwd=workspace, text=True).strip()
     print(f"SQLite base={parent} candidate={os.environ['GITHUB_SHA']}", flush=True)

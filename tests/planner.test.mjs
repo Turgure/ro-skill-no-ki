@@ -124,12 +124,13 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
     assert.doesNotMatch(nav, /id="(?:menu-backup|url-copy|reset)"/, path);
     const panel = html.match(/<div id="more-panel"[^>]*hidden[\s\S]*?<\/div>/)[0];
     assert.match(panel, /id="menu-backup"/, path);
-    assert.doesNotMatch(html, /id="(?:new-slot|save-name|home-backup|open-backup)"/);
+    assert.doesNotMatch(html, /id="(?:compare-slot|new-slot|save-name|home-backup|open-backup)"/);
     assert.doesNotMatch(html, /id="code-(?:copy|output)"|URLまたはコードを貼り付け/);
     assert.doesNotMatch(html, /id="(?:open-share|share-dialog|url-output|share-import|share-input|share-export)"|共有用URLを貼り付け/);
     if (path.includes("tree/")) {
-      assert.doesNotMatch(html, /長押し/);
-      ids.push("url-copy", "share-status");
+      assert.match(html, /スマホで長押しすると、変更前にポイントと影響を確認できます。長押し後は指を離してもLvは変わりません/);
+      ids.push("impact", "impact-close", "open-comparison", "comparison-body", "source-a", "source-b", "url-a", "url-b", "paste-a", "paste-b", "comparison-swap");
+      ids.push("url-copy", "share-status", "comparison", "comparison-toggle", "comparison-end", "comparison-list", "comparison-help");
       assert.match(panel, /<button type="button" id="url-copy" disabled>[\s\S]*?共有用URLをコピー/);
       assert.match(html, /id="share-status" role="status"/);
       ids.push("open-overview", "tree-overview", "overview-map", "overview-preview", "draft-conflict", "draft-use-current", "draft-use-other");
@@ -139,7 +140,8 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
       assert.match(html, /id="draft-use-current"[^>]*>このタブの構成で上書きする</);
     }
     if (path === "index.html") {
-      ids.push("saved-retry", "resume", "resume-name", "slot-count", "job-selection");
+      assert.doesNotMatch(html, /home-saves|id="saved-(?:list|filter|count|retry|note|title)"/);
+      ids.push("resume", "resume-name", "slot-count", "job-selection");
       assert.doesNotMatch(html.replaceAll("<wbr>", ""), /共有URLを読み込む/);
       assert.match(html, /id="open-saves" hidden/);
       assert.match(html, /id="resume" hidden/);
@@ -156,7 +158,7 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
 });
 
 test("全職業の全体表示ボタンは固定ヘッダーに1つだけ置き、ツリー以外には表示しない", () => {
-  const styles = read("css/navigation.css");
+  const styles = read("assets/css/navigation.css");
   assert.match(styles, /\.masthead\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/);
   for (const { slug } of families) {
     const html = read("pages/tree/" + slug + ".html");
@@ -185,7 +187,7 @@ test("全体表示の狭い行間でも接続線は隣の行に入り込まず�
 });
 
 test("スマホの全体表示は7列と残りポイントを維持し、画面高に合わせてもタップ領域に下限を設ける", () => {
-  const css = read("css/tree.css").split("body:has(#tree-overview[open])")[1].split("@media (min-width: 60rem)")[0];
+  const css = read("assets/css/tree.css").split("body:has(#tree-overview[open])")[1].split("@media (min-width: 60rem)")[0];
   for (const rule of [
     /--row-pitch:[^;]*100dvh[^;]*var\(--overview-jobs\)[^;]*var\(--overview-rows\)/,
     /--row-height: clamp\(1\.75rem, [^;]*var\(--row-pitch\)/,
@@ -215,18 +217,18 @@ test("ツリーのセーブ・ロードは文字で表示し、その他の操�
       }
       assert.match(button, />\s*<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>\s*$/, slug);
     }
-    assert.match(panel, /id="url-copy"[\s\S]*id="menu-backup"[\s\S]*id="reset"/, slug);
+    assert.match(panel, /id="url-copy"[\s\S]*id="open-comparison"[\s\S]*id="menu-backup"[\s\S]*id="reset"/, slug);
     assert.equal(html.split('id="reset"').length, 2, slug);
   }
   for (const path of ["index.html", "pages/skills.html", "pages/history.html"]) {
     const html = read(path);
     assert.ok(!html.includes('id="reset"'), path);
-    assert.doesNotMatch(html, /id="(?:url-copy|share-status)"/, path);
+    assert.doesNotMatch(html, /id="(?:url-copy|open-comparison|open-diagnosis|impact|comparison|share-status)"/, path);
   }
 });
 
 test("セーブ・ロード・管理は共通の高さを使い、長い内容はタブの下だけでスクロールする", () => {
-  const css = read("css/dialogs.css");
+  const css = read("assets/css/dialogs.css");
   assert.match(css, /#saves-dialog:has\(#save-body:not\(\[hidden\]\)\)\s*\{[^}]*\sheight:\s*min\([\d.]+rem,\s*calc\(100dvh - 2rem\)\)/);
   assert.match(css, /#save-fields\s*\{[^}]*overflow-y:\s*auto/);
   for (const path of ["index.html", "pages/skills.html", "pages/history.html",
@@ -256,5 +258,18 @@ test("保存画面の入口は文字で示し、セーブとロードのタブ�
     assert.equal(save.split("M4 15")[1], load.split("M4 15")[1], path);
     assert.match(load, /M4 15v4/, path);
     if (path.includes("tree/")) assert.doesNotMatch(html, /しおりのアイコン/, path);
+  }
+});
+
+
+test("全職業で構成比較は単独のパネルを開き、診断メニューや切り替えタブを表示しない", () => {
+  for (const { slug } of families) {
+    const html = read("pages/tree/" + slug + ".html");
+    assert.doesNotMatch(html, /構成を診断|構成診断|診断終了|open-diagnosis|tab-diagnosis|diagnosis-results|tab-comparison|analysis-switch/, slug);
+    assert.match(html, /id="open-comparison" aria-controls="comparison"/, slug);
+    assert.match(html, /<section id="comparison" aria-label="構成比較" hidden>/, slug);
+    assert.doesNotMatch(html, /仮保存|比較基準|基準に戻す|基準を更新|構成を基準にする|id="baseline-/, slug);
+    assert.match(html, /id="comparison-end"[^>]*aria-label="構成比較を閉じる"[^>]*>\s*<svg aria-hidden="true"/, slug);
+    assert.match(html, /<div id="comparison-body">\s*<div class="comparison-sources">/, slug);
   }
 });

@@ -47,6 +47,11 @@
             <input id="save-number" type="text" inputmode="numeric" maxlength="4" placeholder="1〜9999" autocomplete="off" aria-describedby="save-status">
           </div>
         </div>
+        <div id="slot-pager" role="group" aria-label="保存枠のページ切り替え" hidden>
+          <button type="button" id="slot-prev" aria-controls="save-slot">前へ</button>
+          <span id="slot-range" role="status"></span>
+          <button type="button" id="slot-next" aria-controls="save-slot">次へ</button>
+        </div>
         <label id="memo-label" for="save-memo">メモ <span class="optional">任意</span></label>
         <textarea id="save-memo" rows="2" placeholder="例　ボス戦用、支援スキル優先"></textarea>
         <p id="memo-preview" hidden></p>

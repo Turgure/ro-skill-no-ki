@@ -27,7 +27,7 @@ function shareError(copying) {
     : "このブラウザではコピーできません。別のブラウザでお試しください。";
 }
 
-export function setupPlanSharing({ job, jobName, readPlan }) {
+export function setupPlanSharing({ job, jobName, readPlan, previewImage }) {
   const copy = document.querySelector("#url-copy");
   const native = document.querySelector("#share-native");
   const status = document.querySelector("#share-status");
@@ -47,6 +47,7 @@ export function setupPlanSharing({ job, jobName, readPlan }) {
         status.dataset.state = "success";
       } else {
         const data = publicPost(job, jobName, readPlan());
+        if (previewImage?.(data)) return;
         if (navigator.canShare?.(data) === false) throw new Error("Unsupported share");
         await navigator.share(data);
       }

@@ -17,6 +17,8 @@ concurrency:
 jobs:
   verify:
     name: Verify release candidate (Node 24)
+    outputs:
+      site_hash: ${{ steps.browser.outputs.site_hash }}
     env:
       NODE_MAJOR: '24'
     runs-on: ubuntu-latest
@@ -74,6 +76,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           ./node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Run Playwright on the tested Pages artifact
+        id: browser
         env:
           PW_SITE_DIR: _site
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright.json
@@ -102,6 +105,7 @@ jobs:
           test -z "$(find . -type l -print -quit)"
           digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
           test "$digest" = "$(cat "$RUNNER_TEMP/site.sha256")"
+          echo "site_hash=$digest" >> "$GITHUB_OUTPUT"
       - name: Upload tested Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -124,3 +128,37 @@ jobs:
       - name: Deploy Pages artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  finalize:
+    name: Confirm publication and tag release source
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Turgure/ro-skill-no-ki' && github.actor == 'Turgure'
+    needs: [verify, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/release-bot.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: '6171019'
+          private-key: ${{ secrets.RO_SKILL_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+          permission-actions: read
+      - name: Check live version, tag merged PR head and clean up matching branches
+        run: node scripts/release-bot.mjs
+        env:
+          BOT_TOKEN: ${{ steps.app.outputs.token }}
+          BOT_MODE: finish
+          SITE_HASH: ${{ needs.verify.outputs.site_hash }}

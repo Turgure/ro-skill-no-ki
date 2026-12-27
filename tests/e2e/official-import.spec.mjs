@@ -132,6 +132,9 @@ test("@all 新着案内を表示したトップから公式URLを開き、同じ
   await more(page, "url-copy");
   expect(await page.evaluate(() => window.copied)).toBe(page.url());
   await more(page, "share-native");
+  await expect(page.locator("#attach-overview")).toBeChecked();
+  await page.locator("#image-send").click();
+  await expect(page.locator("#image-dialog")).toBeHidden();
   expect(await page.evaluate(() => window.post.url)).toBe(shared(4));
   await openImport(page);
   await page.locator("#official-close").click();

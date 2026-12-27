@@ -1,5 +1,6 @@
 """Build reusable domain records and separate planner assets from SQLite."""
 import argparse
+from export_api import api_outputs
 import json
 import re
 from collections import defaultdict
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from skill_db import DATABASE, snapshot, validate
 from review_db import check_actions
+from search_filters import catalog_filters
 from skill_rules import add_ap, classify, read_requirements, rule_masters
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -217,7 +219,8 @@ def generate(db):
         if label is not None:
             card["label"] = label
         other.append(card)
-    outputs["data/view/catalog.json"] = dict(families=families, outside=other, changedOn=latest)
+    outputs["data/view/catalog.json"] = dict(families=families, outside=other, changedOn=latest,
+        filters=catalog_filters(skills))
     # Search needs the text only. Fetch level tables and recipes on demand.
     outputs["data/view/search.json"] = {
         code: " ".join(value or "" for value in (
@@ -248,6 +251,9 @@ def main():
     with snapshot(DATABASE) as connection:
         validate(connection)
         outputs = generate(connection)
+        skills = {code: info for path, group in outputs.items()
+                  if path.startswith("data/skills/") for code, info in group.items()}
+        outputs.update(api_outputs(outputs["data/jobs.json"], skills))
     # Keep the tracked icons in sync during development. A Pages build only checks them.
     for destination in (site, ROOT / "source"):
         for name, obj in outputs.items():
@@ -263,7 +269,7 @@ def main():
             path.write_bytes(content)
         folders = [("assets/images/skills", "*.png")]
         if destination == site:
-            folders.extend([("data/jobs", "*.json"), ("data/skills", "*.json"), ("data/view/trees", "*.json")])
+            folders.extend([("api/v1", "*.json"), ("data/jobs", "*.json"), ("data/skills", "*.json"), ("data/view/trees", "*.json")])
         for folder, pattern in folders:
             for path in (destination / folder).rglob(pattern):
                 if path.relative_to(destination).as_posix() not in outputs:

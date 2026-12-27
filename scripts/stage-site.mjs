@@ -7,12 +7,17 @@ import { testAssets } from "./test-site.mjs";
 const base = fileURLToPath(new URL("../", import.meta.url));
 const assets = ["css", "images", "js"];
 const inputs = [
+  "scripts/release-bot.mjs", "scripts/export_api.py", "source/api",
   "source/ro-skills.sqlite3", "source/README.md", "source/templates", "source/config",
-  "scripts/export-skills.py", "scripts/skill_rules.py", "scripts/skill_db.py",
+  "scripts/search_filters.py", "scripts/export-skills.py", "scripts/skill_rules.py", "scripts/skill_db.py",
   "scripts/review_db.py", "scripts/render-pages.mjs",
 ];
 
 export async function copyAssets(output) {
+  for (const file of ["LICENSE", "NOTICE", "swagger-ui-bundle.js", "swagger-ui-bundle.js.LICENSE.txt", "swagger-ui.css"]) {
+    const name = ["LICENSE", "NOTICE"].includes(file) ? file + ".txt" : file;
+    await cp(join(base, "source/api/vendor", file), join(output, "api/docs", name));
+  }
   for (const name of assets) {
     await cp(join(base, "source/assets", name), join(output, "assets", name), { recursive: true });
   }

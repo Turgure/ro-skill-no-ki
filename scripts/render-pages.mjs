@@ -35,6 +35,20 @@ function menu(groups, root, selected) {
   return sections.join("\n");
 }
 
+const publicRoot = "https://turgure.github.io/ro-skill-no-ki/";
+const pageURL = path => publicRoot + (path === "index.html" ? "" : path);
+
+function searchMeta(environment, path, title, description) {
+  if (environment !== "production") return '  <meta name="robots" content="noindex, nofollow">';
+  return [
+    '<link rel="canonical" href="' + pageURL(path) + '">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:url" content="' + pageURL(path) + '">',
+    '<meta property="og:title" content="' + escapeHTML(title) + '">',
+    '<meta property="og:description" content="' + escapeHTML(description) + '">',
+  ].map(line => "  " + line).join("\n");
+}
+
 const pageStyles = {
   home: ["home"],
   history: ["history"],
@@ -103,11 +117,13 @@ export function renderPages(output, environment, check = false, extraFooter = ()
       const layout = "data/view/trees/" + job.slug + ".json?v=rules";
       data.push("data/jobs/" + job.slug + ".json", layout);
     } else if (page === "skills") {
-      data.push("data/view/catalog.json?v=rules", "data/skill-users.json", "data/skill-categories.json");
+      data.push("data/view/catalog.json?v=filters", "data/skill-users.json", "data/skill-categories.json");
     }
     pages.set(path, render("layout", {
+      themeToggle: render("partials/theme-toggle"),
       root, environment, page, release, styles: stylesheets(page, root), extraFooter: extraFooter(root),
-      title: escapeHTML(title),
+      plannerGuide: home ? render("partials/planner-guide") : "",
+      title: escapeHTML(title), searchMeta: searchMeta(environment, path, title, description),
       description: escapeHTML(description),
       preload: (extra?.head(root) ?? "") + data.map(path => `  <link rel="preload" href="${root}${path}" as="fetch" crossorigin>\n`).join(""),
       jobAttribute: job ? ` data-job="${job.slug}"` : "",
@@ -126,13 +142,23 @@ export function renderPages(output, environment, check = false, extraFooter = ()
     }));
   }
 
-  add("index.html", "home", "すきるの樹｜RO",
-    "すきるの樹は、日本版ラグナロクオンラインのスキル構成を試せるサイトです。職業別のスキルツリーで習得条件を確認し、作成した構成を保存・共有できます。");
+  add("index.html", "home", "RO スキルシミュレータ｜職業別スキルツリー｜すきるの樹",
+    "日本版ラグナロクオンライン（RO）のスキルシミュレーターです。職業別のスキルツリーで習得条件を確認し、作成した構成を保存・共有できます。");
   add("pages/skills.html", "skills", "スキルDB｜すきるの樹", "ラグナロクオンラインのスキルを名前、説明文、職業や使用者から検索できます。");
+  add("pages/api.html", "api", "スキル情報API v1｜すきるの樹",
+    "すきるの樹の職業別スキル一覧とスキル詳細を取得するAPIの仕様と実行例です。", null, {
+      head: root => [
+        `  <link rel="stylesheet" href="${root}api/docs/swagger-ui.css">`,
+        `  <link rel="stylesheet" href="${root}assets/css/api.css">`,
+        `  <script defer src="${root}api/docs/swagger-ui-bundle.js"></script>`,
+        `  <script defer src="${root}assets/js/api.js"></script>`,
+      ].join("\n") + "\n",
+      body: () => render("pages/api"),
+    });
   add("pages/history.html", "history", "更新履歴｜すきるの樹", "すきるの樹の機能追加、使い方の変更、スキル情報の更新履歴です。");
   for (const job of families) {
-    add(`pages/tree/${job.slug}.html`, "tree", job.name + "｜すきるの樹",
-      job.name + "のスキルツリーで習得条件や残りポイントを確認し、スキル構成を保存・共有できます。", job);
+    add(`pages/tree/${job.slug}.html`, "tree", job.name + "のスキルツリー｜RO スキルシミュレータ｜すきるの樹",
+      "ROの" + job.name + "のスキルツリーです。" + job.route.join("・") + "からの習得条件や残りポイントを確認し、構成を比較・保存できます。", job);
   }
 
   for (const extra of extraPages) {
@@ -140,6 +166,11 @@ export function renderPages(output, environment, check = false, extraFooter = ()
     add(extra.path, extra.page, extra.title + "｜すきるの樹", extra.title, null, extra);
   }
 
+  if (environment === "production") {
+    const urls = [...pages.keys()].map(path => "  <url><loc>" + pageURL(path) + "</loc></url>");
+    pages.set("sitemap.xml", ['<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join("\n"));
+  }
   for (const [name, contents] of pages) {
     const path = join(output, name);
     if (existsSync(path) && readFileSync(path, "utf8") === contents) continue;

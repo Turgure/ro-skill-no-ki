@@ -167,7 +167,7 @@ test("端末共有をキャンセルした場合は何も送らず、失敗時�
   let allowed = true, errorName = "AbortError", shares = 0;
   const copies = [], opened = [];
   mockClipboard(t, { writeText: async value => copies.push(value) });
-  mockShare(t, async () => { shares++; throw new DOMException("", errorName); }, () => allowed);
+  mockShare(t, async () => { shares++; throw new DOMException("", errorName); }, data => allowed && !data.files);
   const { get } = await openPage("tree", link(3));
   window.open = (...args) => opened.push(args);
   await get("#share-native").fire("click");

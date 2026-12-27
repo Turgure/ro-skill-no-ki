@@ -26,9 +26,10 @@ test("配信対象にGitHub設定や作業ディレクトリを含めず、本�
   for (const name of excluded) assert.equal(existsSync(join(root, name)), false, name);
 });
 
-test("本番配信は閲覧に必要な4項目だけに限定し、開発版は管理用の出力だけを追加する", () => {
-  const top = ["assets", "data", "index.html", "pages"];
+test("本番配信は閲覧用ファイルとサイトマップだけに限定し、開発版は管理用の出力だけを追加する", () => {
+  const top = ["api", "assets", "data", "index.html", "pages"];
   const production = process.env.RO_TEST_ENV === "production";
+  if (production) top.push("sitemap.xml");
   if (!production && existsSync(join(root, "pages/admin.html"))) top.unshift("admin");
   assert.deepEqual(readdirSync(root).sort(), top);
   assert.deepEqual(readdirSync(join(root, "assets")).sort(), ["css", "images", "js"]);
@@ -37,6 +38,9 @@ test("本番配信は閲覧に必要な4項目だけに限定し、開発版は�
     assert.ok(!item.isSymbolicLink() && !item.name.startsWith("."), path);
     if (item.isDirectory()) continue;
     if (!production && /^admin\/(files|previews)\.json$/.test(path)) continue;
+    if (production && path === "sitemap.xml") continue;
+    if (/^api\/v1\/(?:(?:openapi|jobs)|jobs\/\w+\/skills|skills\/\w+)\.json$/.test(path)) continue;
+    if (/^api\/docs\/(?:(?:LICENSE|NOTICE)\.txt|swagger-ui\.css|swagger-ui-bundle\.js(?:\.LICENSE\.txt)?)$/.test(path)) continue;
     assert.match(path, /^(?:index\.html|pages\/.+\.html|assets\/(?:js\/.+\.js|css\/.+\.css|images\/.+\.(?:png|ico))|data\/.+\.json)$/);
   }
 });

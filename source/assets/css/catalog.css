@@ -6,7 +6,8 @@
 .catalog-tools select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; padding: .3rem; min-height: 36px; }
 #catalog-more { display: block; margin: .65rem auto; padding: .4rem 1rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: .5rem; }
 .catalog-tools label { max-width: 100%; min-width: 0; }
-#catalog-count { color: var(--muted); padding: .3rem 0; font-size: .875rem; }
+.catalog-results { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem; margin: .75rem 0 .45rem; color: var(--text); font-size: .9rem; font-weight: 700; }
+#catalog-count { color: var(--aqua); font-variant-numeric: tabular-nums; }
 #catalog-list { border: 1px solid var(--line); border-radius: .6rem; overflow: clip; background: var(--surface); }
 #catalog-list:empty { display: none; }
 .catalog-row + .catalog-row { border-top: 1px solid var(--line); }
@@ -54,3 +55,14 @@
   .change-values { grid-template-columns: minmax(0, 1fr); }
   .recent-change { margin-inline-start: 0; display: block; width: fit-content; }
 }
+
+#detail-filters { margin: .6rem 0 .9rem; border: 1px solid var(--line); border-radius: .6rem; background:var(--surface); }
+#detail-filters summary { padding:.75rem .85rem; color:var(--aqua); cursor:pointer; font-weight:700; font-size:.925rem; }
+#detail-selected { margin-left:.75rem; color:var(--muted); font-size:.82rem; font-weight:500; overflow-wrap:anywhere; }
+#detail-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.7rem; padding:0 .85rem; }
+#detail-fields select { width:100%; min-height:44px; background:var(--card); }
+.filter-help { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; padding:0 .85rem .85rem; color:var(--muted); font-size:.8rem; }
+.filter-help span {flex:1 1 18rem;}
+#detail-clear { background:transparent;color:var(--text);border:1px solid var(--line);padding:.5rem .7rem;border-radius:.5rem;min-height:42px; }
+#detail-clear:disabled { opacity:.55; }
+@media(max-width:48rem) { #detail-fields {grid-template-columns:repeat(2,minmax(0,1fr));} }

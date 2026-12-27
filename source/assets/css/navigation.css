@@ -51,6 +51,7 @@ h1 a:hover { text-decoration: underline; }
   border: none; background: transparent; color: var(--text); font-size: .875rem; padding: .5rem .55rem;
 }
 #more-panel #url-copy { color: var(--aqua); border-radius: .35rem; font-weight: 650; }
+#more-panel .share-actions { padding-bottom: .3rem; margin-bottom: .2rem; border-bottom: 1px solid var(--line); }
 #more-panel #reset { border-top: 1px solid var(--line); color: #ffb69f; }
 [data-theme="light"] #more-panel #reset { color: #a13f26; }
 #more-panel button:disabled { opacity: .55; }
@@ -87,6 +88,18 @@ h1 a:hover { text-decoration: underline; }
 }
 
 .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-bottom: .35rem; }
+#history-badge {
+  display: inline-block;
+  vertical-align: .08em;
+  margin-inline-start: .45rem;
+  padding: .12rem .42rem;
+  border-radius: 1rem;
+  color: var(--background);
+  background: var(--aqua);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
 .site-footer p { margin: 0; }
 .site-footer p + p { margin-top: .35rem; }
 

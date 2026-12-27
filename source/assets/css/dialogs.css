@@ -184,3 +184,35 @@ body:has(:is(#saves-dialog, #backup-dialog)[open]) { overflow: hidden; }
   border-color: var(--border-control, #45616a);
 }
 #saves-dialog input[aria-invalid="true"] { outline: 2px solid var(--danger); }
+
+#official-import {
+  width: min(calc(100% - 1rem), 32rem); max-height: 90dvh; padding: 1rem;
+  overscroll-behavior: contain; overflow-wrap: anywhere; background: var(--surface);
+}
+body:has(#official-import[open]) { overflow: hidden; }
+#official-import label { display: block; margin-top: .75rem; font-size: .9rem; }
+#official-close {
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem;
+  border: 0; border-radius: .45rem; color: var(--text); background: transparent;
+}
+#official-close:hover { background: var(--card); }
+#official-import :focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+.import-row { display: flex; gap: .5rem; margin-block: .4rem; }
+.import-row input, .import-row button {
+  min-height: 2.75rem; padding: .45rem .7rem; border-radius: .5rem;
+}
+.import-row input {
+  flex: 1; min-width: 0; font-size: 1rem;
+  color: var(--text); background: var(--background); border: 1px solid var(--line);
+}
+.import-row button {
+  background: var(--aqua); color: var(--background); font-weight: 700; border: 0;
+}
+.import-row button:disabled { background: var(--card); color: var(--muted); }
+#official-note, #official-status { color: var(--muted); margin: 0; font-size: .85rem; }
+#official-status[data-state="error"] { color: var(--amber); }
+#official-status[data-state="ready"] { color: var(--text); white-space: pre-line; margin-bottom: .5rem; }
+@media (max-width: 32rem) {
+  .import-row { flex-direction: column; }
+  .import-row input { width: 100%; }
+}

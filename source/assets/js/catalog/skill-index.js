@@ -2,13 +2,18 @@ import { loadCatalog, loadSearchText, loadSkillDetails } from "../shared/skill-d
 import { buildCatalog, normalize } from "./catalog-model.js?view=modules";
 import { element } from "../ui/ui-element.js";
 
+import { addHistory, matchesPeriod, watchSaves } from "./skill-history.js";
+
+const catalog = await loadCatalog();
 const { entries, owners, treeGroups, outsideGroups, orderedOwners, orderedEntries, byOwnerPosition, ownerName }
-  = buildCatalog(await loadCatalog());
+  = buildCatalog(catalog);
+watchSaves();
 
 const query = document.querySelector("#catalog-query");
 const groupSelect = document.querySelector("#catalog-group");
 const ownerInput = document.querySelector("#catalog-job");
 const suggestions = document.querySelector("#catalog-job-options");
+const period = document.querySelector("#catalog-changes");
 const kindSelect = document.querySelector("#catalog-kind");
 const list = document.querySelector("#catalog-list");
 const count = document.querySelector("#catalog-count");
@@ -70,6 +75,9 @@ function rowFor(entry) {
     icon.src = entry.iconPath;
   }
   const name = element("strong", skill.label ?? skill.name);
+  if (matchesPeriod(catalog.changedOn?.[skill.officialId], "30")) {
+    name.append(element("small", "過去30日間に変更あり", "recent-change"));
+  }
   const passive = skill.typeId === "PASSIVE";
   const kind = element("span", passive ? "P" : "A", "skill-type " + skill.typeId.toLowerCase());
   kind.setAttribute("aria-label", passive ? "パッシブ" : "アクティブ");
@@ -99,7 +107,10 @@ function rowFor(entry) {
         link.rel = "noopener noreferrer";
         body.append(link);
       }
-      if (info) appendRecipe(body, info);
+      if (info) {
+        appendRecipe(body, info);
+        addHistory(body, skill.officialId, info);
+      }
       status.replaceWith(body);
     } catch {
       status.textContent = "詳細を読み込めませんでした。ページを再読み込みしてください。";
@@ -124,6 +135,7 @@ function renderResults(terms) {
   const exact = eligible.filter(key => owners.get(key).key === ownerKey);
   const selected = new Set(exact.length ? exact : eligible.filter(key => owners.get(key).key.includes(ownerKey)));
   results = orderedEntries.filter(entry => {
+    if (!matchesPeriod(catalog.changedOn?.[entry.skill.officialId], period.value)) return false;
     if (kindSelect.value && entry.skill.typeId !== kindSelect.value) return false;
     if (![...entry.jobs].some(name => selected.has(name))) return false;
     if (!terms.length) return true;
@@ -162,6 +174,7 @@ groupSelect.addEventListener("change", () => {
 ownerInput.addEventListener("input", filter);
 query.addEventListener("input", filter);
 kindSelect.addEventListener("change", filter);
+period.addEventListener("change", filter);
 more.addEventListener("click", appendPage);
 updateSuggestions();
 filter();

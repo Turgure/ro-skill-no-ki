@@ -50,9 +50,10 @@
   <footer class="site-footer">
     <div class="frame">
       <nav class="footer-links" aria-label="サイト情報">
-        <a href="{{root}}pages/history.html">更新履歴</a>
+        <a href="{{root}}pages/history.html">更新履歴<span id="history-badge" data-release="{{release}}" hidden>未読</span></a>
         <a id="feedback-entry" hidden aria-haspopup="dialog" aria-controls="feedback-dialog" target="_blank" rel="noopener noreferrer">ご意見・お問い合わせ</a>
 {{extraFooter}}      </nav>
+      <p id="storage-unavailable" role="status" hidden></p>
       <p>本サイトは『ラグナロクオンライン』の非公式ファンサイトです。</p>
       <p lang="en">© Gravity Co., Ltd. &amp; Lee MyoungJin(studio DTDS). All Rights Reserved.<br>Published by GungHo Online Entertainment, Inc.</p>
       <p>当コンテンツの再利用（再転載・配布など）は、禁止しています。</p>

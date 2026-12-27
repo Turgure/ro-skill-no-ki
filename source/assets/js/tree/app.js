@@ -87,7 +87,7 @@ function saveDraft(overwrite = false) {
   function failed() {
     if (request !== navigation) return;
     saveState.autosave(build, "failed");
-    planError.textContent = "スキル構成を自動保存できませんでした。右上の「⋯」から「共有用URLをコピー」を選んでください。";
+    planError.textContent = "スキル構成を自動保存できませんでした。右上の「⋯」メニューで「URLをコピー」を選んでください。";
   }
   function finish(state) {
     if (request !== navigation || state === "superseded") return;
@@ -376,7 +376,7 @@ const { restoreSlot } = setupSaveSlots({
   saveState,
 });
 
-setupPlanSharing({ job: family.slug, readPlan });
+setupPlanSharing({ job: family.slug, jobName: family.name, readPlan });
 
 async function readLocation(initial = false) {
   const request = ++navigation;

@@ -32,13 +32,13 @@ node scripts/test-site.mjs _site production
 
 `stage-site.mjs` は `_site/` の作成、素材の配置、JSON・画像・HTMLの生成と照合を順に実行します。生成後の再照合はリポジトリ直下で `python3 -B scripts/export-skills.py --site --check` と `APP_ENV=production node scripts/render-pages.mjs --site --check` を実行します。テストもリポジトリ直下から実行してください。
 
-本番配信は `assets/`、`data/`、`pages/`、`index.html` に限定します。SQLite、テンプレート、テスト、生成スクリプト、READMEはGitHubの原本にだけ含めます。
+本番配信は `api/`、`assets/`、`data/`、`pages/`、`index.html`、`sitemap.xml` に限定します。SQLite、テンプレート、テスト、生成スクリプト、READMEはGitHubの原本にだけ含めます。
 
 ## データや画面を更新する
 
 SQLiteを編集するときは、接続時に `PRAGMA foreign_keys=ON` を設定し、関連する変更をひとつのトランザクションで確定します。編集後は上のコマンドを再実行します。
 
-GitではSQLite、テンプレート、職業画像の対応表、スクリプト、スタイル、画像、テストを管理します。生成した `index.html`、`pages/`、`data/` はコミットしません。画像が変わった場合は画像の差分も確認してください。
+GitではSQLite、テンプレート、職業画像の対応表、スクリプト、スタイル、画像、テストを管理します。生成した `api/`、`sitemap.xml`、`index.html`、`pages/`、`data/` はコミットしません。画像が変わった場合は画像の差分も確認してください。
 
 ## GitHub Pagesへの反映
 
@@ -148,3 +148,16 @@ python3 -B scripts/review_db.py --base /path/to/base.sqlite3
 旧JSとSQLiteには同じ1,418件があり、ツリー内の公式IDが1,242件、ツリー外が176件でした。追加57件のIDは元の未登録スキル一覧とも照合しました。名称・最大Lv・系列・説明・効果詳細・習得条件・レベル別数値は全件一致しました。
 
 既存の共通ツリーテーブルに未収録だったドラゴンナイト系の4段階・109マス（スキル57件）と前提関係67件を補いました。注記、使用者分類、表示順なども取り込み、生成結果を旧JSの職業別スキル、配置、前提関係、検索一覧、詳細データと照合しました。
+
+## スキル情報API
+
+仕様原本は source/api/openapi.yaml の1ファイルです。YAML 1.2 のうち JSON と共通の構文で記述し、追加のパーサーなしでビルドします。SQLite からサイトと同時に以下を生成します。
+
+- api/v1/jobs.json で職業IDを確認
+- api/v1/jobs/{jobId}/skills.json でその職業のスキルIDを確認
+- api/v1/skills/{skillId}.json で1件の詳細を取得
+- api/v1/openapi.json は実データから応答例を挿入した定義です。pages/api.html から同じ環境の GET を試せます。
+
+IDは大文字・小文字を区別します。存在しないパスの404本文は配信先に依存します。dataVersion はサイトの更新履歴上のリリース番号です。APIの互換性を区別するパスの v1 とは独立しています。
+
+source/api/vendor は swagger-api/swagger-ui v5.36.0（d157bfe091710f3a21d4c3be55985293d84b6e57）の dist から取得した JS、CSS、付属ライセンスとルートの LICENSE・NOTICE です。JS付属ライセンスの行末空白のみ除去しました。更新時は同じ版の5ファイルをそろえてテストしてください。

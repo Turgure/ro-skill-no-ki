@@ -4,7 +4,9 @@ import { element } from "../ui/ui-element.js";
 
 import { addHistory, matchesPeriod, watchSaves } from "./skill-history.js";
 
+import { setupDetailFilters } from "./detail-filters.js";
 const catalog = await loadCatalog();
+const detailFilter = setupDetailFilters(catalog.filters, filter);
 const { entries, owners, treeGroups, outsideGroups, orderedOwners, orderedEntries, byOwnerPosition, ownerName }
   = buildCatalog(catalog);
 watchSaves();
@@ -134,7 +136,9 @@ function renderResults(terms) {
   const ownerKey = normalize(ownerInput.value.trim());
   const exact = eligible.filter(key => owners.get(key).key === ownerKey);
   const selected = new Set(exact.length ? exact : eligible.filter(key => owners.get(key).key.includes(ownerKey)));
+  const matches = detailFilter();
   results = orderedEntries.filter(entry => {
+    if (!matches(entry.skill.officialId)) return false;
     if (!matchesPeriod(catalog.changedOn?.[entry.skill.officialId], period.value)) return false;
     if (kindSelect.value && entry.skill.typeId !== kindSelect.value) return false;
     if (![...entry.jobs].some(name => selected.has(name))) return false;

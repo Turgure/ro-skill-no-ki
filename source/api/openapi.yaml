@@ -1,0 +1,501 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "すきるの樹 スキル情報API",
+    "version": "1.0.0",
+    "description": "認証不要の読み取り専用APIです。職業一覧から職業IDを選び、スキル一覧で公式スキルIDを確認できます。保存した構成やメモは含みません。"
+  },
+  "servers": [
+    {
+      "url": "./",
+      "description": "この環境の API v1"
+    }
+  ],
+  "paths": {
+    "/jobs.json": {
+      "get": {
+        "tags": [
+          "スキルDB"
+        ],
+        "operationId": "listJobs",
+        "summary": "職業一覧",
+        "description": "職業IDと日本語名を返します。職業IDは SWORDMAN などの個別の職業です。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "取得成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Jobs"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "該当するIDまたはファイルがありません。本文はHTMLの場合があります。"
+          }
+        }
+      }
+    },
+    "/jobs/{jobId}/skills.json": {
+      "get": {
+        "tags": [
+          "スキルDB"
+        ],
+        "operationId": "listJobSkills",
+        "summary": "職業別スキル一覧",
+        "description": "指定した職業の習得スキルを返します。転職前の職業のスキルは合算しません。",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "公式ID。大文字・小文字を区別します。"
+            },
+            "example": "SWORDMAN"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "取得成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobSkills"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "該当するIDまたはファイルがありません。本文はHTMLの場合があります。"
+          }
+        }
+      }
+    },
+    "/skills/{skillId}.json": {
+      "get": {
+        "tags": [
+          "スキルDB"
+        ],
+        "operationId": "getSkill",
+        "summary": "スキル詳細",
+        "description": "ツリー外のスキルも取得できます。性能表のない場合は levels が空です。未記載の null と 0 を区別してください。履歴は新しい順です。",
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "公式ID。大文字・小文字を区別します。"
+            },
+            "example": "SM_MAGNUM"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "取得成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Skill"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "該当するIDまたはファイルがありません。本文はHTMLの場合があります。"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Job": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "name"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Jobs": {
+        "type": "object",
+        "required": [
+          "dataVersion",
+          "jobs"
+        ],
+        "properties": {
+          "dataVersion": {
+            "type": "string",
+            "description": "データを生成したサイトのリリース番号。異なる版の結果は混在させないでください。"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Summary": {
+        "type": "object",
+        "required": [
+          "skillId",
+          "name",
+          "max",
+          "typeId"
+        ],
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "name": {
+            "type": "string",
+            "description": "スキル名"
+          },
+          "max": {
+            "type": "integer",
+            "description": "習得可能な最大Lv"
+          },
+          "typeId": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE",
+              "UNKNOWN"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobSkills": {
+        "type": "object",
+        "required": [
+          "dataVersion",
+          "jobId",
+          "skills"
+        ],
+        "properties": {
+          "dataVersion": {
+            "type": "string",
+            "description": "データを生成したサイトのリリース番号。異なる版の結果は混在させないでください。"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Requirement": {
+        "type": "object",
+        "required": [
+          "typeId"
+        ],
+        "properties": {
+          "typeId": {
+            "type": "string",
+            "description": "SKILL_LEVEL は前提スキル、QUEST_CLEAR はクエスト、JOB_LEVEL はJobLvなど。詳細は公式の習得条件も参照してください。"
+          },
+          "skillId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "minLevel": {
+            "type": "integer"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "appliesToJobId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "minJobLevel": {
+            "type": "integer"
+          },
+          "minBaseLevel": {
+            "type": "integer"
+          },
+          "includeFamily": {
+            "type": "boolean"
+          },
+          "statusId": {
+            "type": "string"
+          },
+          "rankId": {
+            "type": "string"
+          },
+          "grantedByPartyMember": {
+            "type": "object"
+          },
+          "text": {
+            "type": "string"
+          },
+          "startNpcText": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Level": {
+        "type": "object",
+        "required": [
+          "level",
+          "fixedCastMs",
+          "variableCastMs",
+          "skillDelayMs",
+          "cooldownMs",
+          "apCost",
+          "spCost"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer"
+          },
+          "fixedCastMs": {
+            "type": "integer",
+            "description": "固定詠唱（ms）",
+            "nullable": true
+          },
+          "variableCastMs": {
+            "type": "integer",
+            "description": "変動詠唱（ms）",
+            "nullable": true
+          },
+          "skillDelayMs": {
+            "type": "integer",
+            "description": "スキルディレイ（ms）",
+            "nullable": true
+          },
+          "cooldownMs": {
+            "type": "integer",
+            "description": "再使用待機時間（ms）",
+            "nullable": true
+          },
+          "apCost": {
+            "type": "integer",
+            "description": "AP消費量",
+            "nullable": true
+          },
+          "spCost": {
+            "type": "integer",
+            "description": "SP消費量"
+          },
+          "apGain": {
+            "type": "integer",
+            "description": "AP回復量"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Revision": {
+        "type": "object",
+        "required": [
+          "date",
+          "notice",
+          "changes"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "notice": {
+            "type": "string",
+            "format": "uri"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "before",
+                "after"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "before": {
+                  "type": "string"
+                },
+                "after": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Skill": {
+        "type": "object",
+        "required": [
+          "dataVersion",
+          "skillId",
+          "name",
+          "max",
+          "typeId",
+          "attributeIds",
+          "jobIds",
+          "requirements",
+          "officialText",
+          "description",
+          "effects",
+          "levels"
+        ],
+        "properties": {
+          "dataVersion": {
+            "type": "string",
+            "description": "データを生成したサイトのリリース番号。異なる版の結果は混在させないでください。"
+          },
+          "skillId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "公式ID。大文字・小文字を区別します。"
+          },
+          "name": {
+            "type": "string",
+            "description": "スキル名"
+          },
+          "max": {
+            "type": "integer",
+            "description": "習得可能な最大Lv"
+          },
+          "typeId": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE",
+              "UNKNOWN"
+            ]
+          },
+          "attributeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "jobIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "公式ID。大文字・小文字を区別します。"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Requirement"
+            }
+          },
+          "officialText": {
+            "type": "object",
+            "required": [
+              "type",
+              "requirements"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "requirements": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": {
+            "type": "string",
+            "description": "公式説明"
+          },
+          "effects": {
+            "type": "string",
+            "description": "効果・使用条件の原文"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Level"
+            }
+          },
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "公式ID。大文字・小文字を区別します。"
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "サイト独自の補足"
+          },
+          "unavailable": {
+            "type": "boolean",
+            "description": "ツリーでの編集不可"
+          },
+          "apTypeId": {
+            "type": "string",
+            "enum": [
+              "GAIN",
+              "COST"
+            ]
+          },
+          "checkedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "公式資料を確認した日"
+          },
+          "baselineOn": {
+            "type": "string",
+            "format": "date",
+            "description": "確認日不明のときの初回公開日"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Revision"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

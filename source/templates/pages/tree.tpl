@@ -6,7 +6,7 @@
           <span class="compact-job" aria-hidden="true">{{jobName}}</span>
           <input id="skill-search" type="search" aria-label="スキルを検索" placeholder="スキルを検索" autocomplete="off">
           <div class="connection-key" aria-label="接続線の凡例"><span class="key-base">職内</span><span class="key-cross">上位職への派生</span><span class="key-prerequisite">前提</span><span class="key-dependent">派生</span></div>
-          <details class="guide"><summary>操作方法</summary><p>上部の四つのマスで全体表示を開き、スキルを選ぶと編集位置に移動します。「セーブ・ロード」で構成の保存や呼び出し、「⋯」で共有用URLのコピー、構成比較、バックアップ・復元、リセットができます。受け取った共有用URLはそのまま開いてください。<br>スキル名で詳細を開き、丸でLvを指定します。スキルアイコンでLv0に戻せます。丸やアイコンにカーソルを合わせるか、スマホで長押しすると、変更前にポイントと影響を確認できます。長押し後は指を離してもLvは変わりません。Ctrl+Zで元に戻し、Ctrl+Yでやり直せます。</p></details>
+          <details class="guide"><summary>操作方法</summary><p>上部の四つのマスで全体表示を開き、スキルを選ぶと編集位置に移動します。「セーブ・ロード」で構成の保存や呼び出し、「⋯」で共有用URLのコピー、対応端末での画像付き共有、構成比較、バックアップ・復元、リセットができます。受け取った共有用URLはそのまま開いてください。<br>スキル名で詳細を開き、丸でLvを指定します。スキルアイコンでLv0に戻せます。丸やアイコンにカーソルを合わせるか、スマホで長押しすると、変更前にポイントと影響を確認できます。長押し後は指を離してもLvは変わりません。Ctrl+Zで元に戻し、Ctrl+Yでやり直せます。</p></details>
         </div>
         <p id="tree-loading" role="status" hidden>スキルツリーを読み込んでいます…</p>
         <p id="share-status" role="status" aria-atomic="true"></p>
@@ -74,6 +74,13 @@
     </div>
     <div id="overview-map"><canvas class="connections" aria-hidden="true"></canvas></div>
     <aside id="overview-preview" class="inspector" role="tooltip" hidden></aside>
+  </dialog>
+  <dialog id="image-dialog" aria-labelledby="image-title">
+    <form method="dialog" class="saves-heading"><h2 id="image-title">構成を共有</h2><button>閉じる</button></form>
+    <label id="image-option"><input type="checkbox" id="attach-overview" autocomplete="off" checked>全体表示の画像を添付</label>
+    <p id="image-notice" role="status"></p>
+    <div class="image-scroll" hidden tabindex="0" aria-label="画像プレビュー"><img id="image-preview" alt=""></div>
+    <button id="image-send" type="button" disabled>画像付きで共有</button>
   </dialog>
   <aside id="inspector" class="inspector" aria-label="スキルの説明" hidden></aside>
   <dialog id="skill-details" closedby="any" aria-label="スキルの詳細">

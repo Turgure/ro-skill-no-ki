@@ -87,3 +87,8 @@
   #release-notice { padding-inline: .65rem; gap: .45rem; font-size: .85rem; }
   .release-headline { display: none; }
 }
+
+.site-footer .planner-guide { margin: .5rem auto 1.1rem; max-width: 44rem; color: var(--text); }
+.planner-guide h2 { font-size: 1rem; margin: 0; }
+.site-footer .planner-guide p { margin: .45rem 0; font-size: .9rem; color: var(--muted); line-height: 1.7; }
+.planner-guide a { color: var(--aqua); text-decoration: underline; }

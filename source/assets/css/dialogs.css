@@ -216,3 +216,17 @@ body:has(#official-import[open]) { overflow: hidden; }
   .import-row { flex-direction: column; }
   .import-row input { width: 100%; }
 }
+
+#image-dialog { width: min(40rem, calc(100% - 1rem)); padding: 1rem; max-height: 90dvh; }
+#image-dialog[open] { display: flex; flex-direction: column; gap: .75rem; }
+#image-dialog button {
+  border-radius: .5rem; font: inherit; font-weight: 650; padding: .6rem .9rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line);
+}
+#image-notice { margin: 0; font-size: .9rem; color: var(--muted); }
+#image-dialog .image-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: .65rem; }
+#image-preview { display: block; width: 100%; }
+#image-dialog #image-send { align-self: flex-end; color: var(--background); background: var(--aqua); text-decoration: none; }
+#image-dialog #image-send:disabled { opacity: .55; }
+#image-option { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; cursor: pointer; font-size: .95rem; font-weight: 650; }
+#attach-overview { width: 1.05rem; height: 1.05rem; margin: 0; flex: none; accent-color: var(--aqua); }

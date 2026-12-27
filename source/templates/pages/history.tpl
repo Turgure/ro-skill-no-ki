@@ -1,6 +1,15 @@
   <main class="frame release-history" id="history" aria-labelledby="history-title">
       <h2 id="history-title">更新履歴</h2>
       <details open>
+        <summary><strong>v1.9｜スキルDBの詳細検索・構成の画像共有・スキル情報API</strong> <time datetime="2026-12-27">2026年12月27日</time></summary>
+        <ul>
+          <li><strong>スキルDBの詳細検索</strong>　<a href="skills.html">スキルDB</a>の「詳細検索」で、攻撃属性や付与効果など8種類の条件を組み合わせて絞り込めます。例えば「水属性」「魔法」「範囲攻撃」「凍結」を選ぶと、ストームガストなどが見つかります。</li>
+          <li><strong>構成を画像付きで共有</strong>　画像共有に対応した端末では、ツリー右上の「⋯」から「共有」を選ぶと、構成全体の画像を確認できます。投稿文とURLだけを共有するには「全体表示の画像を添付」のチェックを外してください。保存したメモは共有されません。</li>
+          <li><strong>スキル情報API</strong>　職業一覧、職業別のスキル一覧、スキルの詳細をJSONで取得できます。<a href="api.html">API仕様</a>のページで、取得できる項目を確認したり、実際にデータを取得したりできます。</li>
+          <li><strong>検索結果での表示</strong>　検索結果で職業やページの内容が分かりやすくなるよう、トップページや職業別スキルツリーのタイトルと説明文を見直しました。</li>
+        </ul>
+      </details>
+      <details>
         <summary><strong>v1.8｜公式URLの読み込み・構成の共有・スキル変更履歴</strong> <time datetime="2026-12-27">2026年12月27日</time></summary>
         <ul>
           <li><strong>公式URLから読み込む</strong>　トップページの「職業選択」欄にある「公式URLから読み込む」を押し、RO公式スキルシミュレーターのURLを貼り付けます。ツリーでは右上の「⋯」から同じ操作ができます。職業とスキル数を確認してから「ツリーを開く」を押してください。JobLv上限には初期値を使い、転生設定は引き継ぎません。</li>

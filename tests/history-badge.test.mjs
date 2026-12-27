@@ -6,8 +6,9 @@ const { hasUnreadRelease } = await load("ui/history-badge.js");
 
 test("更新履歴の先頭バージョンだけを全ページのフッターに渡す", () => {
   const release = read("pages/history.html").match(/<summary><strong>(v[\d.]+)/)[1];
+  assert.equal(JSON.parse(read("api/v1/jobs.json")).dataVersion, release);
   const trees = JSON.parse(read("data/families.json")).map(job => "pages/tree/" + job.slug + ".html");
-  for (const path of ["index.html", "pages/history.html", "pages/skills.html", ...trees]) {
+  for (const path of ["index.html", "pages/history.html", "pages/skills.html", "pages/api.html", ...trees]) {
     const [body, footer] = read(path).split('<footer class="site-footer">');
     assert.ok(!body.includes('id="history-badge"'), path);
     assert.ok(footer.includes('pages/history.html">更新履歴<span id="history-badge" data-release="' +

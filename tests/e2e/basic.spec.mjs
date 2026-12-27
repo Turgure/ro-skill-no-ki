@@ -80,7 +80,10 @@ if ((process.env.PW_SITE_DIR || "out") === "out") {
     const original = await preview.innerText();
     await page.getByRole("link", { name: "本番配信" }).click();
     await expect(page.locator("#site-files")).toHaveAttribute("aria-current", "page");
-    await expect(rows).toHaveText(["assets", "data", "pages", "index.html"]);
+    await expect(rows).toHaveText(["api", "assets", "data", "pages", "index.html", "sitemap.xml"]);
+    await rows.filter({hasText:"sitemap.xml"}).click();
+    await expect(preview).toContainText("<urlset");
+    await page.getByRole("button", { name: "一覧に戻る" }).click();
     await page.locator("#search").fill("js/entry.js");
     await expect(rows).toHaveText(["assets/js/entry.js"]);
     await rows.click();

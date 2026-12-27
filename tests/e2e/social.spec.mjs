@@ -31,10 +31,17 @@ test("@all 共有先を選ぶ直前に配分を取得し、メモや非公開URL
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await click(page, "share-native");
   await expect(panel).toBeHidden();
+  await page.locator("#attach-overview").uncheck();
+  await click(page, "image-send");
+  await expect(page.locator("#image-dialog")).toBeHidden();
   await pip(page, 5).click();
   await click(page, "more-toggle");
   await share.click();
   await expect(panel).toBeHidden();
+  await expect(page.locator("#attach-overview")).toBeChecked();
+  await page.locator("#attach-overview").uncheck();
+  await click(page, "image-send");
+  await expect(page.locator("#image-dialog")).toBeHidden();
   const posts = await page.evaluate(() => window.posts);
   const text = "すきるの樹でスキル構成を作成しました。\n\n#RO #すきるの樹 #ドラゴンナイト";
   expect(posts).toEqual([{ text, url: shared(4) }, { text, url: shared(5) }]);

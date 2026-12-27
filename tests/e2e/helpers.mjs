@@ -14,6 +14,8 @@ export const test = base.extend({
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin !== new URL(baseURL).origin) return route.abort();
+        // WebKit routes local blob previews through this handler, too.
+        if (url.protocol === "blob:") return route.continue();
         const path = resolve(root, "." + decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
         if (!path.startsWith(root + sep) || !(await stat(path).catch(() => null))?.isFile()) {
           return route.fulfill({ status: 404, body: "" });

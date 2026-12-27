@@ -1,6 +1,7 @@
 import { shortageMessage } from "./analysis.js";
 import { createPreviewHover } from "./preview-hover.js";
 import { setupImpact } from "./impact.js";
+import { setupImageShare } from "../sharing/plan-image.js";
 import { linkBuild, setupPlanSharing } from "../sharing/plan-sharing.js?view=url";
 import { element } from "../ui/ui-element.js";
 import { loadFamily } from "../shared/skill-data.js";
@@ -376,7 +377,10 @@ const { restoreSlot } = setupSaveSlots({
   saveState,
 });
 
-setupPlanSharing({ job: family.slug, jobName: family.name, readPlan });
+setupPlanSharing({
+  job: family.slug, jobName: family.name, readPlan,
+  previewImage: setupImageShare({ family, layout, columns, readCurrent, pointUsage }),
+});
 
 async function readLocation(initial = false) {
   const request = ++navigation;

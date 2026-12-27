@@ -59,7 +59,7 @@ export async function loadFamily(slug) {
 
 export async function loadCatalog() {
   const [index, jobs, users, categories] = await Promise.all([
-    readJSON("data/view/catalog.json?v=rules"), loadJobs(), readJSON("data/skill-users.json"),
+    readJSON("data/view/catalog.json?v=filters"), loadJobs(), readJSON("data/skill-users.json"),
     readJSON("data/skill-categories.json"),
   ]);
   return { ...index, jobs, users, categories };

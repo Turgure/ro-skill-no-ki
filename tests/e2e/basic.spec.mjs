@@ -39,6 +39,8 @@ test("@all ツリーからスキルDBと更新履歴を開く", async ({ page })
   await click(page,"family-toggle");
   await click(page,"menu-skill-db");
   await expect(page).toHaveTitle(/スキルDB/);
+  // 一覧の描画でフッターの位置が変わるため、先頭行の表示を待つ。
+  await expect(page.locator("#catalog-list .catalog-row").first()).toBeVisible();
   await page.getByRole("link", { name:"更新履歴" }).click();
   await expect(page.locator("#history-title")).toBeVisible();
 });

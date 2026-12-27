@@ -27,3 +27,30 @@
   .catalog-max { grid-column: 4; grid-row: 1 / 3; }
   .catalog-row > summary::after { grid-column: 5; grid-row: 1 / 3; }
 }
+.recent-change {
+  display: inline-block; margin-inline-start: .55em; padding: .08em .45em;
+  border-radius: .35em; color: var(--aqua); background: color-mix(in srgb, var(--aqua) 12%, transparent);
+  font-size: .74rem; white-space: nowrap;
+}
+.skill-dates { margin-top: 1rem; padding-top: .7rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+.skill-changes { margin-top: .6rem; border: 1px solid var(--line); border-radius: .55rem; }
+.skill-changes summary { padding: .6rem .8rem; font-size: .9rem; font-weight: bold; color: var(--aqua); }
+.skill-changes summary span { display: inline-block; margin-left: .8rem; font-size: .82rem; font-weight: 400; color: var(--muted); }
+.skill-changes section, .change-check { padding: .7rem; border-top: 1px solid var(--line); }
+.skill-changes h4, .skill-changes h5, .change-check p { font-size: .87rem; margin: 0 0 .4rem; }
+.skill-changes h4 { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.change-check button { padding: .4rem .75rem; border-radius: .45rem; color: var(--text); font-size: .85rem; background: var(--card); border: 1px solid var(--line); min-height: 42px; }
+.change-check p { margin-top: .55rem; color: var(--muted); }
+.change-slots { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .85rem; }
+.change-slots a { display: inline-block; padding-block: .5rem; }
+.change-values { display: grid; gap: .5rem; grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: .65rem; }
+.change-values > div { font-size: .84rem; padding: .7rem; background: var(--card); border-radius: .4rem; }
+.change-values strong { color: var(--muted); }
+.change-values p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.change-values mark { color: var(--text); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.change-values > :last-child strong { color: var(--aqua); }
+.change-values > :last-child mark { background: color-mix(in srgb, var(--aqua) 14%, transparent); }
+@media (max-width: 42rem) {
+  .change-values { grid-template-columns: minmax(0, 1fr); }
+  .recent-change { margin-inline-start: 0; display: block; width: fit-content; }
+}

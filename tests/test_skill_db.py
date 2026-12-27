@@ -22,6 +22,9 @@ class DatabaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, reason):
             validate(self.db, self.base)
 
+    def test_release_baseline(self):
+        self.rejects("UPDATE skill_release_baselines SET baseline_on='2026-11-27' WHERE code='SM_SWORD'", "基準日")
+
     def test_same_data(self):
         validate(self.db, self.base)
         self.assertIn("データの変更はありません", report(self.base, self.db))
@@ -52,6 +55,22 @@ class DatabaseTests(unittest.TestCase):
             self.db.execute("UPDATE tree_slots SET planner_id=? WHERE family='wizard' AND planner_id=?", (new, old))
         with self.assertRaisesRegex(ValueError, "保存用番号の変更"):
             validate(self.db, self.base)
+
+    def test_history_date_and_source(self):
+        self.rejects("UPDATE skill_checks SET checked_on='2026-02-29' WHERE code='DK_VIGOR'", "確認日")
+        self.rejects("UPDATE skill_checks SET checked_on='2026-11-30' WHERE code='DK_VIGOR'", "変更日以降")
+        self.rejects("UPDATE skill_checks SET source_sha256='other' WHERE code='DK_VIGOR'", "保存資料")
+
+    def test_history_notice(self):
+        self.rejects("UPDATE skill_changes SET notice_url='https://ragnarokonline.gungho.jp.invalid/news' "
+                     "WHERE code='DK_VIGOR'", "公式告知")
+
+    def test_history_chain(self):
+        row = self.db.execute("SELECT previous_value,notice_url FROM skill_changes "
+                              "WHERE code='DK_VIGOR' AND field='requirements'").fetchone()
+        self.db.execute("INSERT INTO skill_changes VALUES ('DK_VIGOR','2026-11-30','requirements','test',?,?)", row)
+        validate(self.db, self.base)
+        self.rejects("UPDATE skill_changes SET next_value='broken' WHERE changed_on='2026-11-30'", "原文")
 
     def test_report(self):
         self.db.execute("UPDATE skill_levels SET sp_cost=99,ap_cost=0 WHERE code='WZ_METEOR' AND level=1")

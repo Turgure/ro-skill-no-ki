@@ -124,14 +124,27 @@ test("生成HTMLに保存、検索、競合解決のUIがあり、環境別の�
     assert.doesNotMatch(nav, /id="(?:menu-backup|url-copy|reset)"/, path);
     const panel = html.match(/<div id="more-panel"[^>]*hidden[\s\S]*?<\/div>/)[0];
     assert.match(panel, /id="menu-backup"/, path);
+    if (path === "index.html" || path.includes("tree/")) {
+      ids.push("menu-official", "official-import", "official-url", "official-status");
+      const trigger = /id="menu-official"[^>]*aria-controls="official-import"[^>]*>[\s\S]*?公式URLから読み込む<\/button>/;
+      if (path === "index.html") {
+        assert.doesNotMatch(panel, /id="menu-official"/);
+        assert.match(html.match(/<div class="job-toolbar">[\s\S]*?<\/div>/)[0], trigger);
+      } else assert.match(panel, trigger, path);
+      assert.match(html, /<dialog id="official-import"/, path);
+      assert.doesNotMatch(html, /<details id="official-import"/, path);
+    } else assert.doesNotMatch(html, /id="(?:menu-official|official-import)"/, path);
     assert.doesNotMatch(html, /id="(?:compare-slot|new-slot|save-name|home-backup|open-backup)"/);
     assert.doesNotMatch(html, /id="code-(?:copy|output)"|URLまたはコードを貼り付け/);
     assert.doesNotMatch(html, /id="(?:open-share|share-dialog|url-output|share-import|share-input|share-export)"|共有用URLを貼り付け/);
     if (path.includes("tree/")) {
       assert.match(html, /スマホで長押しすると、変更前にポイントと影響を確認できます。長押し後は指を離してもLvは変わりません/);
       ids.push("impact", "impact-close", "open-comparison", "comparison-body", "source-a", "source-b", "url-a", "url-b", "paste-a", "paste-b", "comparison-swap");
-      ids.push("url-copy", "share-status", "comparison", "comparison-toggle", "comparison-end", "comparison-list", "comparison-help");
-      assert.match(panel, /<button type="button" id="url-copy" disabled>[\s\S]*?共有用URLをコピー/);
+      assert.doesNotMatch(html, /id="share-(?:note|toggle)"|端末で共有/);
+      ids.push("url-copy", "share-native", "share-status", "comparison", "comparison-toggle", "comparison-end", "comparison-list", "comparison-help");
+      assert.match(panel, /<button type="button" id="url-copy" disabled>[\s\S]*?URLをコピー/);
+      assert.match(panel, /id="url-copy"[\s\S]*?URLをコピー<\/button>\s*<button type="button" id="share-native" hidden>[\s\S]*?<\/svg>共有<\/button>/);
+      assert.doesNotMatch(html, /id="share-x"|Xに投稿/);
       assert.match(html, /id="share-status" role="status"/);
       ids.push("open-overview", "tree-overview", "overview-map", "overview-preview", "draft-conflict", "draft-use-current", "draft-use-other");
       assert.match(html, /別のタブ.*このタブの自動保存を一時停止/);
@@ -217,13 +230,13 @@ test("ツリーのセーブ・ロードは文字で表示し、その他の操�
       }
       assert.match(button, />\s*<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>\s*$/, slug);
     }
-    assert.match(panel, /id="url-copy"[\s\S]*id="open-comparison"[\s\S]*id="menu-backup"[\s\S]*id="reset"/, slug);
+    assert.match(panel, /id="url-copy"[\s\S]*id="menu-official"[\s\S]*id="open-comparison"[\s\S]*id="menu-backup"[\s\S]*id="reset"/, slug);
     assert.equal(html.split('id="reset"').length, 2, slug);
   }
   for (const path of ["index.html", "pages/skills.html", "pages/history.html"]) {
     const html = read(path);
     assert.ok(!html.includes('id="reset"'), path);
-    assert.doesNotMatch(html, /id="(?:url-copy|open-comparison|open-diagnosis|impact|comparison|share-status)"/, path);
+    assert.doesNotMatch(html, /id="(?:url-copy|share-native|share-x|open-comparison|open-diagnosis|impact|comparison|share-status)"/, path);
   }
 });
 

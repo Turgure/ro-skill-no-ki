@@ -1,6 +1,7 @@
 """Read-only validation of the planner database. No network or external packages."""
 from collections import defaultdict
 from contextlib import contextmanager
+from datetime import date
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 import re
@@ -86,6 +87,44 @@ def check_slots(db, before):
                 raise ValueError(f"保存用番号の変更または削除 {key} {number} → {current.get(key)}")
 
 
+def history_date(code, value):
+    try:
+        if date.fromisoformat(value).isoformat() == value:
+            return value
+    except (TypeError, ValueError):
+        pass
+    raise ValueError(f"{code} 確認日・変更日が不正です {value}")
+
+
+def check_history(db):
+    for code, day in db.execute("SELECT code,baseline_on FROM skill_release_baselines"):
+        if day != "2026-11-29":
+            raise ValueError(f"{code} 基準日が v1.0 公開日と一致しません")
+    checks = {}
+    for code, checked, digest, original in db.execute("""
+        SELECT code,checked_on,source_sha256,mhtml_sha256 FROM skill_checks JOIN source_pages USING(code)"""):
+        if digest != original or not re.fullmatch("[a-f0-9]{64}", digest):
+            raise ValueError(f"{code} 確認した公式資料と現行の保存資料が一致しません")
+        checks[code] = history_date(code, checked)
+    notices = {}
+    # Walk backwards. Each row must end at the next recorded value, or the current original.
+    expected = {}
+    for code, day, field, previous, updated, url, desc, effects, req, kind, maximum, name in db.execute("""
+        SELECT code,changed_on,field,previous_value,next_value,notice_url,
+               description,effects,requirements,skill_type,max_level,name
+        FROM skill_changes JOIN skills USING(code) ORDER BY code,changed_on DESC,field"""):
+        if history_date(code, day) > checks.get(code, ""):
+            raise ValueError(f"{code} 変更日以降の公式資料の確認が必要です")
+        if (not re.fullmatch(r"https://ragnarokonline[.]gungho[.]jp/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+", url)
+                or notices.setdefault((code, day), url) != url):
+            raise ValueError(f"{code} 公式告知URLが不正です")
+        current = dict(description=desc, effects=effects, requirements=req, type=kind,
+                       max=str(maximum), name=name)
+        if field not in current or expected.get((code, field), current.get(field) or "") != updated:
+            raise ValueError(f"{code} 変更履歴と原文が一致しません {day} {field}")
+        expected[code, field] = previous
+
+
 def validate(db, before=None):
     status = db.execute("PRAGMA integrity_check").fetchone()
     if status != ("ok",):
@@ -108,3 +147,4 @@ def validate(db, before=None):
     check_levels(db)
     check_dependencies(db)
     check_slots(db, before)
+    check_history(db)

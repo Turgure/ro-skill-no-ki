@@ -67,6 +67,8 @@ python3 -B scripts/review_db.py --base /path/to/base.sqlite3
 | `learnable_jobs`・`prerequisites` | 習得職業と職業別の習得条件。job_id は jobs への外部キー |
 | `skill_users`・`skill_categories` | ツリー外の使用者、分類と表示順。派生スキルは元の職業も参照 |
 | `unresolved_job_links` | 職業名が空欄だった元のリンク。誤った関連付けを防ぐため、元のURLと順序を保存し、職業IDの出力から除外 |
+| `skill_release_baselines` | v1.0 公開時点を基準とするスキルと基準日 |
+| `skill_checks`・`skill_changes` | 公式資料の確認日、変更日ごとの原文差分と告知URL |
 | `source_pages`・`skill_icons` | 取り込み元の公式ページの表とアイコン |
 | `skill_annotations` | スキル詳細の注記、AP回復・消費の表示 |
 | `tree_jobs`・`tree_slots`・`tree_prerequisites` | 系統別のJobLv、ツリー上の配置、親スキルと必要Lv |
@@ -114,6 +116,18 @@ python3 -B scripts/review_db.py --base /path/to/base.sqlite3
 複合条件は関連する情報を1件にまとめます。例として `QUEST_CLEAR` の `minJobLevel` はクエストに付記されたJobLvです。`includeFamily` は「○○系」、`grantedByPartyMember` はパーティーメンバーによる付与を示します。解釈できない条件は `TEXT` として原文を保持します。
 
 `levels[].apCost` は公式の消費値で、`levels[].apGain` はAP回復の印と明示的な固定値または全Lvの回復値がそろう場合に出力します。条件付き回復や他者への回復は自己回復量に含めません。未記載の値は0と区別してください。
+
+## 公式確認日とスキルの変更履歴
+
+スキルDBでは説明の末尾に公式確認日を表示します。公式確認日がなく初回公開時から掲載しているスキルには「すきるの樹 公開日」を表示します。公式IDは検索と保存枠の照合に利用します。調整されたスキルは「変更履歴」から原文の変更前後と公式告知を参照できます。保存枠の照合はその端末の手動セーブだけを読み、メモ・編集中の構成・保存データを変更しません。
+
+- `skill_checks` は公式IDごとに、照合した公式個別ページの資料日 `checked_on` と `source_pages.mhtml_sha256` に一致する `source_sha256` を記録します。資料日と原文の裏付けがない場合は行を作りません。
+- `skill_release_baselines` は初期の1,303件に限り、v1.0公開日（2026-11-29）を基準日として記録します。後から公式確認日を登録した場合はそちらを優先し、基準日を非表示にします。新規のスキルに基準日は自動設定しません。
+- `skill_changes` は公式ID・ゲーム内変更日 `changed_on`・項目 `field` ごとに `previous_value` と `next_value` を原文どおりに保存します。対象は `name`、`max`、`type`、`description`、`effects`、`requirements` です。同じ変更の各項目に共通の公式告知URLを `notice_url` に記録します。告知の内容だけで過去の本文を復元しません。
+- 更新時は編集前のDBを保持し、新旧の個別ページから変更された項目だけを追加します。原文・保存資料・確認日・変更履歴は同じトランザクションで更新します。検査処理は最新の変更後の値が現行の原文と、その前の変更後の値が次の変更前の値と一致するかを確認します。
+- 初回の登録対象は、日付と内容を照合できた2026年12月1日・6日・15日の公式資料115件です。12月1日と15日の更新前後で原文を照合できた58スキルに履歴があります。12月6日の新規収録は変更と区別します。
+
+詳細JSONには記録がある場合だけ `checkedOn` または `baselineOn` を出力し、両方ない場合は「未確認」と表示します。変更履歴 `revisions` は実際の変更があった場合だけ出力します。検索対象は現在の説明文のままです。変更日による絞り込みには一覧の `changedOn` を使い、日本時間で当日を含めた30日間を「過去30日間」とします。
 
 ## サイト用の索引
 

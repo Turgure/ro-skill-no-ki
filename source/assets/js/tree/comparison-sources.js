@@ -1,8 +1,7 @@
 import { ensureJobNames, listSlots } from "../storage/shared-slots.js?view=modules";
-import { treeURL } from "../shared/paths.js";
+import { productionTrees, treeURL } from "../shared/paths.js";
 import { linkBuild } from "../sharing/plan-sharing.js?view=url";
 
-const productionTrees = "https://turgure.github.io/ro-skill-no-ki/pages/tree/";
 const localTrees = new URL(".", treeURL("")).href;
 const invalidURL = "すきるの樹の共有用URLを確認してください。";
 

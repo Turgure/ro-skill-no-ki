@@ -132,6 +132,71 @@ test("共有用URLは1回の操作で最新の構成をコピーし、リンク�
   assert.equal(storage.size, 0);
 });
 
+function mockShare(t, share, canShare) {
+  for (const [key, value] of Object.entries({ share, canShare })) {
+    const original = Object.getOwnPropertyDescriptor(navigator, key);
+    Object.defineProperty(navigator, key, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(navigator, key, original) : delete navigator[key]);
+  }
+}
+
+test("端末には投稿文と職業名を含むタグ、本番リンクを渡し、二重共有と意図しない書き込みを防ぐ", async t => {
+  const posts = [];
+  let finish;
+  mockShare(t, data => { posts.push(data); return new Promise(resolve => { finish = resolve; }); });
+  const { get, dot } = await openPage("tree", link(3));
+  const button = get("#share-native");
+  assert.equal(button.hidden, false);
+  dot(5).fire("click");
+  await settle();
+  const before = new Map(storage);
+  const pending = button.fire("click");
+  await button.fire("click");
+  assert.equal(get("#url-copy").disabled, true);
+  assert.deepEqual(posts, [{
+    text: "すきるの樹でスキル構成を作成しました。\n\n#RO #すきるの樹 #ドラゴンナイト",
+    url: "https://turgure.github.io/ro-skill-no-ki/pages/tree/knight.html" + link(5),
+  }]);
+  finish();
+  await pending;
+  assert.equal(button.disabled, false);
+  assert.deepEqual(storage, before);
+});
+
+test("端末共有をキャンセルした場合は何も送らず、失敗時はコピー操作を案内する", async t => {
+  let allowed = true, errorName = "AbortError", shares = 0;
+  const copies = [], opened = [];
+  mockClipboard(t, { writeText: async value => copies.push(value) });
+  mockShare(t, async () => { shares++; throw new DOMException("", errorName); }, () => allowed);
+  const { get } = await openPage("tree", link(3));
+  window.open = (...args) => opened.push(args);
+  await get("#share-native").fire("click");
+  assert.equal(get("#share-status").textContent, "");
+  assert.equal(get("#url-copy").disabled, false);
+  errorName = "NotAllowedError";
+  await get("#share-native").fire("click");
+  assert.match(get("#share-status").textContent, /URLをコピー/);
+  allowed = false;
+  await get("#share-native").fire("click");
+  assert.equal(shares, 2);
+  assert.deepEqual(copies, []);
+  assert.deepEqual(opened, []);
+  assert.equal(storage.size, 0);
+  await get("#url-copy").fire("click");
+  assert.ok(copies[0].endsWith("/pages/tree/knight.html" + link(3)));
+});
+
+test("職業を変えると投稿文の職業タグと共有先のURLが切り替わる", async t => {
+  const posts = [];
+  mockShare(t, async data => posts.push(data));
+  const { get } = await openPage("tree", "", "druid");
+  await get("#share-native").fire("click");
+  assert.deepEqual(posts, [{
+    text: "すきるの樹でスキル構成を作成しました。\n\n#RO #すきるの樹 #アリテア",
+    url: "https://turgure.github.io/ro-skill-no-ki/pages/tree/druid.html#AAA",
+  }]);
+});
+
 test("コピー拒否時はURLを表示せず失敗を伝え、再試行できる", async t => {
   let refused = true;
   mockClipboard(t, { writeText: async () => {
@@ -216,7 +281,7 @@ test("保存領域が満杯の場合、元の自動保存データを保持し�
   dot(2).fire("click");
   await settle();
   assert.equal(storage.get(key), build(1));
-  assert.match(get("#plan-error").textContent, /共有用URLをコピー/);
+  assert.match(get("#plan-error").textContent, /URLをコピー/);
   assert.equal(dot(2).attrs["aria-pressed"], "true");
 });
 

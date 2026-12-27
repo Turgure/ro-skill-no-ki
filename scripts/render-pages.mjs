@@ -85,10 +85,14 @@ export function renderPages(output, environment, check = false, extraFooter = ()
     groups.get(group).push(family);
   }
 
+  const history = render("pages/history");
+  const [, release, headline = ""] = history.match(/<summary>\s*<strong>(v\d+\.\d+(?:\.\d+)?)(?:[｜|\s]+([^<]*))?<\/strong>/u) ?? [];
+  if (!release) throw new Error("更新履歴の先頭にバージョンが必要です");
   const pages = new Map();
   function add(path, page, title, description, job, extra) {
     const root = path.includes("/") ? "../".repeat(path.split("/").length - 1) : "./";
     const home = page === "home";
+    const menuImport = home || job ? render("partials/official-button") : "";
     const saveButton = render("partials/save-button", {
       saveAttributes: home ? " hidden" : ' aria-label="セーブ・ロード" title="セーブ・ロード"',
       saveLabel: home ? '<span>保存した構成<span id="slot-count"></span></span>'
@@ -102,7 +106,7 @@ export function renderPages(output, environment, check = false, extraFooter = ()
       data.push("data/view/catalog.json?v=rules", "data/skill-users.json", "data/skill-categories.json");
     }
     pages.set(path, render("layout", {
-      root, environment, page, styles: stylesheets(page, root), extraFooter: extraFooter(root),
+      root, environment, page, release, styles: stylesheets(page, root), extraFooter: extraFooter(root),
       title: escapeHTML(title),
       description: escapeHTML(description),
       preload: (extra?.head(root) ?? "") + data.map(path => `  <link rel="preload" href="${root}${path}" as="fetch" crossorigin>\n`).join(""),
@@ -111,14 +115,14 @@ export function renderPages(output, environment, check = false, extraFooter = ()
       skillsCurrent: page === "skills" ? ' aria-current="page"' : "",
       official: escapeHTML(job?.official ?? "https://rotool.gungho.jp/character_skill_tree/"),
       menu: menu(groups, root, job?.slug),
-      menuShare: job ? render("partials/share-button") : "",
+      menuShare: job ? render("partials/share-button", { menuImport }) : "",
       menuReset: job ? render("partials/reset-button") : "",
       controls: home ? "" : render("partials/controls", {
         saveButton, actions: job ? render("partials/actions") : "", overview: job ? render("partials/overview-button") : "",
       }),
-      content: extra ? extra.body(root) : home ? render("pages/home", { saveButton, careers: careerCards(groups, output) })
-        : render("pages/" + page, { jobName: job ? escapeHTML(job.name) : "" }),
-      dialogs: render("partials/dialogs"),
+      content: extra ? extra.body(root) : home ? render("pages/home", { release, headline, saveButton, menuImport, careers: careerCards(groups, output) })
+        : page === "history" ? history : render("pages/" + page, { jobName: job ? escapeHTML(job.name) : "" }),
+      dialogs: render("partials/dialogs") + (menuImport ? render("partials/official-dialog") : ""),
     }));
   }
 

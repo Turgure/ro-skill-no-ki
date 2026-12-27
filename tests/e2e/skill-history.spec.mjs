@@ -1,0 +1,50 @@
+import { test, expect, tree, level, save } from "./helpers.mjs";
+
+test("@all スキルDBで公式確認日と変更前後を比較し、習得済みの保存枠だけを表示する", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-26T12:00:00+09:00"));
+  await tree(page);
+  await save(page, 2);
+  await level(page, 1, "ヴィゴール");
+  await save(page, 17, "ログに出さないメモ");
+  const before = await page.evaluate(() => localStorage.getItem("ro-skill-planner.shared-slot.17"));
+  await page.goto("/pages/skills.html");
+  const period = page.locator("#catalog-changes");
+  await expect(page.locator("#catalog-count")).toContainText("件");
+  await expect(period.locator("option")).toHaveText(["すべて", "過去30日間", "過去90日間", "履歴あり"]);
+  await period.selectOption("30");
+  await page.locator("#catalog-query").fill("DK_VIGOR");
+  const row = page.locator(".catalog-row").filter({ hasText: "ヴィゴール" });
+  await row.locator(":scope > summary").click();
+  await expect(row.locator(".skill-dates")).toHaveText(/^公式確認日　\d{4}-\d\d-\d\d$/);
+  await expect(row.locator(".recent-change")).toHaveText("過去30日間に変更あり");
+  await expect(row.locator(".detail-body")).not.toContainText("DK_VIGOR");
+  await expect(row.locator(".detail-body > .skill-dates + .skill-changes:last-child")).toHaveCount(1);
+  await row.locator(".skill-changes summary").click();
+  const event = row.locator(".skill-changes section").filter({ hasText: "2026-12-01" });
+  await expect(event.locator(".change-values > :first-child")).toContainText("ストームスラッシュLv 5");
+  await expect(event.locator(".change-values > :last-child")).not.toContainText("ストームスラッシュLv 5");
+  await expect(event.getByRole("link")).toHaveAttribute("href", "https://ragnarokonline.gungho.jp/cms/news/skillrenewal2612");
+  await row.getByRole("button", { name: "このスキルを習得した保存枠を確認" }).click();
+  await expect(row.locator(".change-slots a")).toHaveCount(1);
+  await expect(row.locator(".change-slots a")).toContainText("17番");
+  await expect(row.locator(".change-slots a")).toHaveAttribute("href", /knight\.html#slot=17$/);
+  await expect(row.locator(".change-check")).not.toContainText("メモ");
+  expect(await page.evaluate(() => localStorage.getItem("ro-skill-planner.shared-slot.17"))).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("saveschange")));
+  await expect(row.locator(".change-slots a")).toHaveCount(0);
+  await expect(row.locator(".change-check")).toContainText("もう一度");
+});
+
+test("@all 剣修練の確認日がない場合はすきるの樹の公開日を表示し、変更履歴を付けない", async ({ page }) => {
+  await page.goto("/pages/skills.html");
+  await expect(page.locator("#catalog-count")).toContainText("件");
+  await page.locator("#catalog-query").fill("SM_SWORD");
+  const row = page.locator(".catalog-row").filter({ hasText: "剣修練" }).first();
+  await row.locator(":scope > summary").click();
+  await expect(row.locator(".skill-dates")).toHaveText("すきるの樹 公開日　2026-11-29");
+  await expect(row.locator(".skill-dates")).not.toContainText("公式確認日");
+  await expect(row.locator(".skill-changes")).toHaveCount(0);
+  await expect(row.locator(".detail-body > .skill-dates:last-child")).toHaveCount(1);
+  await expect(row.locator(".detail-body")).not.toContainText("SM_SWORD");
+});

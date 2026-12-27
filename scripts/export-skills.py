@@ -116,10 +116,30 @@ def build_family(db, family):
     return dict(jobs=jobs, skills=rules), dict(id=family, placement=placement)
 
 
+def add_history(db, skills):
+    for code, day in db.execute("SELECT code,checked_on FROM skill_checks ORDER BY code"):
+        skills[code]["checkedOn"] = day
+    for code, day in db.execute("""
+        SELECT code,baseline_on FROM skill_release_baselines LEFT JOIN skill_checks USING(code)
+        WHERE checked_on IS NULL ORDER BY code"""):
+        skills[code]["baselineOn"] = day
+    latest = {}
+    for code, day, field, previous, updated, url in db.execute("""
+        SELECT code,changed_on,field,previous_value,next_value,notice_url
+        FROM skill_changes ORDER BY code,changed_on DESC,field"""):
+        revisions = skills[code].setdefault("revisions", [])
+        if not revisions or revisions[-1]["date"] != day:
+            revisions.append(dict(date=day, notice=url, changes=[]))
+        revisions[-1]["changes"].append(dict(field=field, before=previous, after=updated))
+        latest.setdefault(code, day)
+    return latest
+
+
 def generate(db):
     if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("SQLite integrity check failed")
     skills = skill_records(db)
+    latest = add_history(db, skills)
     outputs, careers, trees = masters(db), [], {}
     outputs.update(rule_masters())
     members = defaultdict(list)
@@ -197,7 +217,7 @@ def generate(db):
         if label is not None:
             card["label"] = label
         other.append(card)
-    outputs["data/view/catalog.json"] = dict(families=families, outside=other)
+    outputs["data/view/catalog.json"] = dict(families=families, outside=other, changedOn=latest)
     # Search needs the text only. Fetch level tables and recipes on demand.
     outputs["data/view/search.json"] = {
         code: " ".join(value or "" for value in (

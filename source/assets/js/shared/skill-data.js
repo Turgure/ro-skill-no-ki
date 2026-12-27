@@ -15,8 +15,12 @@ function loadJobs() {
   });
 }
 
+export function loadFamilies() {
+  return readJSON("data/families.json");
+}
+
 export async function loadJobNames() {
-  const [families, jobs] = await Promise.all([readJSON("data/families.json"), loadJobs()]);
+  const [families, jobs] = await Promise.all([loadFamilies(), loadJobs()]);
   return new Map(families.map(({ slug, jobId }) => [slug, jobs[jobId].name]));
 }
 

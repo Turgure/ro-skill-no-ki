@@ -2,6 +2,12 @@ import { setupTouch } from "./touch.js";
 import { skillIconURL } from "../shared/paths.js";
 import { element } from "../ui/ui-element.js";
 
+// A touch-only browser may synthesize a mouse enter when the menu vanishes.
+// Real mouse users (including hybrid devices) still get a hover preview.
+function canHover(event) {
+  return event.pointerType === "mouse" && !window.matchMedia?.("(any-hover: none)").matches;
+}
+
 export function createSkillCard(skill, { columns, selectSkill, hoverSkill, applyLevel, readLevel, impact, preview }) {
   const { slot } = skill;
   const card = document.createElement("article");
@@ -41,14 +47,14 @@ export function createSkillCard(skill, { columns, selectSkill, hoverSkill, apply
   });
   nameButton.addEventListener("click", showDetails);
   card.addEventListener("pointerenter", event => {
-    if (event.pointerType === "mouse" && !preview.dialogOpen) hoverSkill(skill.id, true);
+    if (canHover(event) && !preview.dialogOpen) hoverSkill(skill.id, true);
   });
   card.addEventListener("pointerleave", () => hoverSkill(skill.id, false));
   resetLevel.disabled = Boolean(skill.unavailable);
   resetLevel.addEventListener("click", () => applyLevel(skill.id, 0));
   impact.bind(resetLevel, skill, 0);
   nameButton.addEventListener("pointerenter", event => {
-    if (event.pointerType === "mouse") preview.queue(skill.id);
+    if (canHover(event)) preview.queue(skill.id);
   });
   nameButton.addEventListener("pointerleave", preview.scheduleClose);
   const pips = card.querySelector(".pips");
